@@ -1,10 +1,10 @@
 """Конвейер docx → markdown: шаги до pandoc, pandoc, шаги после."""
 
+from dataclasses import asdict
 from pathlib import Path
 
-from dataclasses import asdict
-
 from app import settings
+from app.limits import check_zip
 from app.llm.base import Describer
 from app.options import ImageInfo, UsageInfo
 from app.prompts import DESCRIBE_IMAGE_VERSION, load_prompt
@@ -25,6 +25,7 @@ async def convert_docx(
 
     Ошибки основного документа пробрасываются, ошибки вложений становятся предупреждениями.
     """
+    check_zip(raw)
     workdir = root / rel
     workdir.mkdir(parents=True, exist_ok=True)
 
@@ -43,12 +44,15 @@ async def convert_docx(
         content = None
         ext = Path(e.name).suffix.lower()
         try:
-            if ext == ".docx" and depth < MAX_EMBED_DEPTH:
+            if e.index > settings.MAX_EMBEDS:
+                w = [f"не обработано: больше {settings.MAX_EMBEDS} вложений в документе"]
+            elif ext == ".docx" and depth < MAX_EMBED_DEPTH:
                 sub = f"{rel}/embed{e.index}"
                 (root / sub).mkdir(parents=True, exist_ok=True)
                 (root / sub / "raw.docx").write_bytes(e.data)
                 content, w = await convert_docx(root / sub / "raw.docx", root, sub, depth + 1)
             elif ext == ".xlsx":
+                check_zip(e.data)
                 content, w = xlsx_to_markdown(e.data)
             else:
                 w = [f"формат {ext or e.name} не поддерживается"]

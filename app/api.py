@@ -1,9 +1,11 @@
+import logging
 import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from app import settings
+from app.limits import UnsafeDocument
 from app.options import ConvertResponse
 from app.llm import ProviderNotConfigured, get_describer
 from app.llm.base import UnknownProvider
@@ -11,6 +13,7 @@ from app.pipeline import PROMPT_VERSION, convert_docx, describe_markdown
 from app.steps.pandoc import PandocError, PandocTimeout
 
 app = FastAPI(title="docx2md", version="0.1.0")
+log = logging.getLogger("docx2md")
 
 ZIP_MAGIC = b"PK\x03\x04"  # docx — это zip-архив
 
@@ -51,12 +54,16 @@ async def convert(
         raw.write_bytes(data)
         try:
             markdown, warnings = await convert_docx(raw, workdir)
+        except UnsafeDocument as e:
+            raise HTTPException(413, f"Документ отклонён: {e}")
         except PandocTimeout as e:
             raise HTTPException(504, str(e))
         except PandocError as e:
-            raise HTTPException(422, f"Не удалось сконвертировать: {e}")
-        except Exception as e:  # битый zip, нет word/document.xml и т. п.
-            raise HTTPException(422, f"Не удалось прочитать docx: {e}")
+            log.warning("pandoc failed for %s: %s", file.filename, e)
+            raise HTTPException(422, "Не удалось сконвертировать документ (ошибка pandoc)")
+        except Exception:  # битый zip, нет word/document.xml и т. п.
+            log.exception("docx read failed for %s", file.filename)
+            raise HTTPException(422, "Не удалось прочитать docx: файл повреждён или это не Word")
 
         if describer is None:
             return ConvertResponse(markdown=markdown, warnings=warnings)

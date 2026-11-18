@@ -4,12 +4,14 @@ import asyncio
 import hashlib
 import io
 import re
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
 from app import settings
+from app.limits import shared_semaphore
 from app.llm.base import DescribeError, Describer
 from app.steps.images import PREFIX_RE, ImageRef
 
@@ -58,12 +60,18 @@ def resolve(src: str, workdir: Path) -> Path:
 def prepare(raw: bytes) -> Prepared:
     sha = hashlib.sha256(raw).hexdigest()
     try:
-        img = Image.open(io.BytesIO(raw))
-        img.load()
+        img = Image.open(io.BytesIO(raw))  # читает только заголовок
+        w, h = img.size
+        if w * h > settings.IMAGE_MAX_PIXELS:
+            raise Skip(f"слишком большая по пикселям ({w}×{h}), не открываем")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            img.load()
     except (UnidentifiedImageError, OSError):
         raise Skip("формат не поддерживается (EMF/WMF или битый файл)")
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise Skip(f"слишком большая по пикселям, не открываем")
 
-    w, h = img.size
     if max(w, h) < settings.IMAGE_MIN_SIDE:
         raise Skip(f"слишком маленькая ({w}×{h}), похоже на иконку")
 
@@ -106,12 +114,16 @@ async def describe_images(
             res.duplicate_of = first_by_sha[prep.sha256].ref.index
             continue
         first_by_sha[prep.sha256] = res
+        if len(jobs) >= settings.MAX_IMAGES:
+            res.skipped = f"не описана: больше {settings.MAX_IMAGES} картинок в документе"
+            continue
         jobs.append((res, prep))
 
     sem = asyncio.Semaphore(concurrency or settings.LLM_CONCURRENCY)
+    global_sem = shared_semaphore("llm", settings.LLM_GLOBAL_CONCURRENCY)
 
     async def run(res: ImageResult, prep: Prepared) -> None:
-        async with sem:
+        async with sem, global_sem:
             try:
                 d = await describer.describe(
                     prep.data, prep.media_type, prompt, res.ref.context.as_prompt(), model

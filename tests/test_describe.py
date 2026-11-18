@@ -87,3 +87,14 @@ def test_concurrency_and_failure(tmp_path):
     assert usage.described == 9 and usage.failed == 1
     failed = [r for r in results if r.skipped]
     assert len(failed) == 1 and "сломалось" in failed[0].skipped
+
+
+def test_max_images(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "MAX_IMAGES", 3)
+    names = [f"i{n}.png" for n in range(5)]
+    md = "\n\n".join(f'<img src="./media/{n}" />' for n in names)
+    files = {n: png(200, 100, (i * 40, 0, 0)) for i, n in enumerate(names)}
+    fake = FakeDescriber()
+    results, usage = run(md, files, tmp_path, fake)
+    assert len(fake.calls) == 3 and usage.described == 3
+    assert sum("больше 3 картинок" in (r.skipped or "") for r in results) == 2
