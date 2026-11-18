@@ -76,7 +76,9 @@ def _context(lines: list[str], i: int, alt: str) -> ImageContext:
     for line in reversed(lines[:i]):
         if len(before) > BEFORE or HEADING_RE.match(PREFIX_RE.sub("", line)):
             break
-        if (t := _text(line)) and not IMG_RE.search(line):
+        if IMG_RE.search(line):
+            break  # предыдущая картинка — текст выше относится к ней
+        if t := _text(line):
             before.insert(0, t[:MAX_PARA])
     ctx.before = before[-BEFORE - (1 if same else 0) :]
 
