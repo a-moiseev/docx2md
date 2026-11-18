@@ -16,7 +16,7 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /usr/local/bin/uv
 
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 \
     UV_PROJECT_ENVIRONMENT=/python/venv
 
 # виртуальное окружение; зависимости отдельным слоем, чтобы правка кода не пересобирала их
