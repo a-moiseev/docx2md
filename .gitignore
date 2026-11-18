@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+secrets/
+tokens.json
+
+# Данные и рабочие файлы
+*.sqlite
+*.db
+tmp/
+media/
+out/
+
+# Реальные ТЗ клиентов не коммитим
+samples/
+
+# IDE / OS
+.idea/
+.vscode/
+.zed/
+.DS_Store
