@@ -2,7 +2,7 @@
 name = "docx2md"
 version = "0.1.0"
 description = "docx → Markdown для LLM-агента"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
@@ -12,11 +12,12 @@ dependencies = [
 dev = [
     "pytest>=8",
     "httpx>=0.27",
-    "ruff>=0.8",
+    "black>=24",
 ]
 
-[tool.ruff]
+[tool.black]
 line-length = 100
+target-version = ["py312"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
