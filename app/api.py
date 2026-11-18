@@ -5,8 +5,8 @@ from fastapi import FastAPI, HTTPException, UploadFile
 
 from app import settings
 from app.options import ConvertResponse
-from app.steps.highlight import mark_highlights, render_marks
-from app.steps.pandoc import PandocError, PandocTimeout, docx_to_markdown
+from app.pipeline import convert_docx
+from app.steps.pandoc import PandocError, PandocTimeout
 
 app = FastAPI(title="docx2md", version="0.1.0")
 
@@ -34,16 +34,13 @@ async def convert(file: UploadFile) -> ConvertResponse:
         workdir = Path(tmp)
         raw = workdir / "raw.docx"
         raw.write_bytes(data)
-        src = workdir / "input.docx"
         try:
-            mark_highlights(raw, src)
-        except Exception as e:
-            raise HTTPException(422, f"Не удалось прочитать docx: {e}")
-        try:
-            markdown, warnings = await docx_to_markdown(src, workdir, settings.PANDOC_TIMEOUT)
+            markdown, warnings = await convert_docx(raw, workdir)
         except PandocTimeout as e:
             raise HTTPException(504, str(e))
         except PandocError as e:
             raise HTTPException(422, f"Не удалось сконвертировать: {e}")
+        except Exception as e:  # битый zip, нет word/document.xml и т. п.
+            raise HTTPException(422, f"Не удалось прочитать docx: {e}")
 
-    return ConvertResponse(markdown=render_marks(markdown), warnings=warnings)
+    return ConvertResponse(markdown=markdown, warnings=warnings)

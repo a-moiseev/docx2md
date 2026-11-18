@@ -11,7 +11,6 @@ PANDOC_ARGS = [
     "--to=gfm",
     "--track-changes=all",  # правки и комментарии рецензентов
     "--wrap=none",  # не переносить строки, агенту не нужно
-    "--extract-media=.",  # картинки в ./media относительно cwd
     f"--lua-filter={FILTERS / 'comments.lua'}",
 ]
 
@@ -24,10 +23,19 @@ class PandocTimeout(PandocError):
     pass
 
 
-async def docx_to_markdown(src: Path, workdir: Path, timeout: float) -> tuple[str, list[str]]:
-    """Возвращает markdown и предупреждения pandoc. Картинки складываются в workdir/media."""
+async def docx_to_markdown(
+    src: Path, cwd: Path, timeout: float, media_dir: str = ".", shift_headings: int = 0
+) -> tuple[str, list[str]]:
+    """Возвращает markdown и предупреждения pandoc.
+
+    Картинки складываются в cwd/media_dir/media, ссылки в md — относительно cwd.
+    shift_headings сдвигает уровни заголовков (для вложенных документов).
+    """
+    args = [*PANDOC_ARGS, f"--extract-media={media_dir}"]
+    if shift_headings:
+        args.append(f"--shift-heading-level-by={shift_headings}")
     proc = await asyncio.create_subprocess_exec(
-        "pandoc", *PANDOC_ARGS, str(src), cwd=workdir, stdout=PIPE, stderr=PIPE
+        "pandoc", *args, str(src), cwd=cwd, stdout=PIPE, stderr=PIPE
     )
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout)
