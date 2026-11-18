@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-ARG PANDOC_VERSION=3.6.4
+ARG PANDOC_VERSION=3.14
 ARG TARGETARCH
 
 # pandoc из релиза GitHub: в Debian слишком старая версия
