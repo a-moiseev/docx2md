@@ -4,12 +4,15 @@ import asyncio
 from asyncio.subprocess import PIPE
 from pathlib import Path
 
+FILTERS = Path(__file__).parent.parent / "filters"
+
 PANDOC_ARGS = [
     "--from=docx",
     "--to=gfm",
     "--track-changes=all",  # правки и комментарии рецензентов
     "--wrap=none",  # не переносить строки, агенту не нужно
     "--extract-media=.",  # картинки в ./media относительно cwd
+    f"--lua-filter={FILTERS / 'comments.lua'}",
 ]
 
 
