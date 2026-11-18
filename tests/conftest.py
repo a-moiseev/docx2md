@@ -24,3 +24,20 @@ def make_docx(tmp_path):
         return out.read_bytes()
 
     return _make
+
+
+class FakeDescriber:
+    """Вместо LLM: описание = первая строка контекста. Без сети и ключей."""
+
+    provider = "fake"
+    default_model = "fake-1"
+
+    async def describe(self, image, media_type, prompt, context, model):
+        from app.llm.base import Description
+
+        return Description(f"**Тип:** тест\n\n**Суть:** {context.splitlines()[0]}", model, 10, 5)
+
+
+@pytest.fixture(autouse=True)
+def fake_llm(monkeypatch):
+    monkeypatch.setattr("app.api.get_describer", lambda provider: FakeDescriber())

@@ -1,7 +1,7 @@
 import os
 
 from app import settings
-from app.llm.base import Describer, ProviderNotConfigured
+from app.llm.base import Describer, ProviderNotConfigured, UnknownProvider
 
 _cache: dict[str, Describer] = {}
 
@@ -23,5 +23,5 @@ def get_describer(provider: str) -> Describer:
 
         _cache[provider] = OpenAIDescriber(settings.OPENAI_MODEL)
     else:
-        raise ProviderNotConfigured(f"неизвестный провайдер: {provider}")
+        raise UnknownProvider(f"неизвестный провайдер: {provider}")
     return _cache[provider]

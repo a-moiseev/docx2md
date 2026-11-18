@@ -6,8 +6,8 @@ from tests.conftest import requires_pandoc
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-def post(client, data: bytes, name: str = "tz.docx"):
-    return client.post("/v1/convert", files={"file": (name, data, DOCX)})
+def post(client, data: bytes, name: str = "tz.docx", **form):
+    return client.post("/v1/convert", files={"file": (name, data, DOCX)}, data=form)
 
 
 def post_md(client, md: str) -> str:

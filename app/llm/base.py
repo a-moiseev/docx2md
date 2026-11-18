@@ -27,3 +27,7 @@ class Describer(Protocol):
     async def describe(
         self, image: bytes, media_type: str, prompt: str, context: str, model: str
     ) -> Description: ...
+
+
+class UnknownProvider(ProviderNotConfigured):
+    pass

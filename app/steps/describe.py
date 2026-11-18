@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import io
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from PIL import Image, UnidentifiedImageError
 
 from app import settings
 from app.llm.base import DescribeError, Describer
-from app.steps.images import ImageRef
+from app.steps.images import PREFIX_RE, ImageRef
 
 # форматы, которые принимают и Anthropic, и OpenAI
 NATIVE = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}
@@ -127,3 +128,62 @@ async def describe_images(
 
     await asyncio.gather(*(run(r, p) for r, p in jobs))
     return results, usage
+
+
+LIST_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+APPENDIX = "## 🖼 Описания рисунков из таблиц"
+
+
+def _marker(res: ImageResult, first: bool) -> str:
+    n = res.ref.index
+    if res.duplicate_of:
+        return f"[🖼 Рисунок {n} — то же, что Рисунок {res.duplicate_of}]"
+    if res.skipped:
+        return f"[🖼 Рисунок {n}: не описан — {res.skipped}]"
+    return f"[🖼 Рисунок {n}]" if first else f"[🖼 Рисунок {n} — описание выше]"
+
+
+def _block(res: ImageResult, prefix: str) -> list[str]:
+    q = prefix + "> "
+    lines = [f"{q}**🖼 Рисунок {res.ref.index}**", q.rstrip()]
+    lines += [(q + line).rstrip() for line in res.description.strip().split("\n")]
+    return lines
+
+
+def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
+    """Теги картинок -> маркеры [🖼 Рисунок N]; описания — цитатой сразу под строкой
+    с картинкой, а для картинок в таблицах и HTML — разделом в конце."""
+    lines = markdown.split("\n")
+    after: dict[int, list[str]] = {}  # номер строки -> блоки, которые вставить после неё
+    appendix: list[str] = []
+
+    for res in results:
+        tag_re = re.compile(
+            r'<img\s[^>]*?src="' + re.escape(res.ref.src) + r'"[^>]*?/?>'
+            r"|!\[[^\]]*\]\(" + re.escape(res.ref.src) + r"[^)]*\)"
+        )
+        for k, i in enumerate(res.ref.lines):
+            first = k == 0
+            lines[i] = tag_re.sub(lambda _: _marker(res, first), lines[i])
+            if not (first and res.description):
+                continue
+            prefix = PREFIX_RE.match(lines[i]).group(0)
+            body = lines[i][len(prefix) :]
+            if body.startswith("|") or body.startswith("<"):  # таблица или HTML-блок
+                appendix += ["", *_block(res, "")]
+                continue
+            if m := LIST_RE.match(body):  # продолжение пункта списка — с отступом
+                prefix += " " * len(m.group(0))
+            after.setdefault(i, []).extend([prefix.rstrip(), *_block(res, prefix), prefix.rstrip()])
+
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        block = after.get(i, [])
+        if block and i + 1 < len(lines) and lines[i + 1].strip() == block[-1].strip():
+            block = block[:-1]  # следующая строка и так пустая — без двойного отступа
+        out.extend(block)
+    md = "\n".join(out)
+    if appendix:
+        md = md.rstrip("\n") + f"\n\n---\n\n{APPENDIX}\n" + "\n".join(appendix) + "\n"
+    return md

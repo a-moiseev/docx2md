@@ -2,9 +2,16 @@
 
 from pathlib import Path
 
+from dataclasses import asdict
+
 from app import settings
+from app.llm.base import Describer
+from app.options import ImageInfo, UsageInfo
+from app.prompts import DESCRIBE_IMAGE_VERSION, load_prompt
+from app.steps.describe import describe_images, render_descriptions
 from app.steps.embeddings import extract_embeddings, render_embeds
 from app.steps.highlight import mark_highlights, render_marks
+from app.steps.images import find_images
 from app.steps.pandoc import docx_to_markdown
 from app.steps.xlsx import xlsx_to_markdown
 
@@ -51,3 +58,26 @@ async def convert_docx(
         parts.append((e, content))
 
     return render_embeds(markdown, parts), warnings
+
+
+async def describe_markdown(
+    markdown: str, root: Path, describer: Describer, model: str
+) -> tuple[str, list[ImageInfo], UsageInfo, list[str]]:
+    """Описывает картинки итогового md и вставляет описания. Картинки лежат в root."""
+    refs = find_images(markdown)
+    results, usage = await describe_images(refs, root, describer, model, load_prompt())
+    images = [
+        ImageInfo(
+            index=r.ref.index,
+            src=r.ref.src,
+            description=r.description,
+            skipped=r.skipped,
+            duplicate_of=r.duplicate_of,
+        )
+        for r in results
+    ]
+    warnings = [f"рисунок {r.ref.index} ({r.ref.src}): {r.skipped}" for r in results if r.skipped]
+    return render_descriptions(markdown, results), images, UsageInfo(**asdict(usage)), warnings
+
+
+PROMPT_VERSION = f"describe_image.{DESCRIBE_IMAGE_VERSION}"
