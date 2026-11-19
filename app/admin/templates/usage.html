@@ -1,0 +1,66 @@
+{% extends "sqladmin/layout.html" %}
+{% macro n(v) %}{{ "{:,}".format(v or 0).replace(",", " ") }}{% endmacro %}
+{% macro usd(v) %}{% if v is none %}—{% else %}${{ "%.2f"|format(v) }}{% endif %}{% endmacro %}
+{% macro cells(x) %}
+  <td class="text-end">{{ n(x.requests) }}</td>
+  <td class="text-end">{% if x.errors %}<span class="text-danger">{{ n(x.errors) }}</span>{% else %}0{% endif %}</td>
+  <td class="text-end">{{ n(x.described) }} / {{ n(x.images) }}{% if x.failed %} <span class="text-danger">(−{{ x.failed }})</span>{% endif %}</td>
+  <td class="text-end">{{ n(x.input_tokens) }}</td>
+  <td class="text-end">{{ n(x.output_tokens) }}</td>
+  <td class="text-end">{{ "%.1f"|format(x.avg_ms / 1000) }} с</td>
+  {% if r.has_prices %}<td class="text-end">{{ usd(x.cost) }}</td>{% endif %}
+{% endmacro %}
+{% macro head(first) %}
+  <thead><tr>{{ first }}
+    <th class="text-end">Запросов</th><th class="text-end">Ошибок</th>
+    <th class="text-end">Описано / картинок</th>
+    <th class="text-end">Токенов вход</th><th class="text-end">Токенов выход</th>
+    <th class="text-end">Среднее время</th>
+    {% if r.has_prices %}<th class="text-end">Стоимость</th>{% endif %}
+  </tr></thead>
+{% endmacro %}
+{% block content %}
+<div class="d-flex mb-3 gap-2 align-items-center">
+  <span>Период:</span>
+  {% for d in periods %}
+    <a class="btn btn-sm {{ 'btn-primary' if d == r.days else 'btn-outline-secondary' }}" href="?days={{ d }}">
+      {{ {1: "сутки", 7: "7 дней", 30: "30 дней", 90: "90 дней"}[d] }}</a>
+  {% endfor %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Итого</h3></div>
+  <div class="table-responsive"><table class="table card-table table-vcenter">
+    {{ head("") }}
+    <tbody><tr>{{ cells(r.total) }}</tr></tbody>
+  </table></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">По клиентам и моделям</h3></div>
+  <div class="table-responsive"><table class="table card-table table-vcenter">
+    {{ head("<th>Клиент</th><th>Модель</th>"|safe) }}
+    <tbody>
+    {% for x in r.by_client_model %}
+      <tr><td>{{ x.key[0] }}</td><td>{{ x.key[1] }}</td>{{ cells(x) }}</tr>
+    {% else %}
+      <tr><td colspan="9" class="text-secondary">Запросов за период нет</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">По дням (UTC)</h3></div>
+  <div class="table-responsive"><table class="table card-table table-vcenter">
+    {{ head("<th>День</th>"|safe) }}
+    <tbody>
+    {% for x in r.by_day %}<tr><td>{{ x.key[0] }}</td>{{ cells(x) }}</tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% if not r.has_prices %}
+<p class="text-secondary mt-3">Стоимость не показана: цены моделей задаются в LLM_PRICES
+  (<code>{"claude-haiku-5-5": [вход, выход]}</code>, $ за 1M токенов).</p>
+{% endif %}
+{% endblock %}
