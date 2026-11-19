@@ -19,3 +19,13 @@ HTTP-сервис: принимает `.docx`, возвращает Markdown д�
 На каждый запрос — итоговая запись: клиент, файл, статус, длительность, токены LLM, текст ошибки.
 `X-Request-ID` из запроса (или сгенерированный) возвращается в ответе и есть в каждой записи.
 `LOG_FORMAT=text` — читаемый формат локально, `LOG_LEVEL` — уровень (по умолчанию `INFO`).
+
+## Админка
+
+`/admin` — журнал запросов (только метаданные, без текста ТЗ). Вход по логину и паролю из
+`admin.json` (`ADMIN_FILE`, по умолчанию `/run/secrets/docx2md/admin.json`):
+`{"secret_key": "<openssl rand -hex 32>", "users": {"alex": "<хеш>"}}`.
+Хеш пароля: `python -m app.admin.passwd`. За HTTPS — `ADMIN_COOKIE_SECURE=1`.
+
+БД — `DATABASE_URL` (по умолчанию sqlite в `/data`; Postgres: `postgresql+psycopg://…`).
+Миграции применяются при старте контейнера.

@@ -7,13 +7,15 @@ dependencies = [
     "alembic>=1.20",
     "anthropic>=2.10.0",
     "fastapi>=0.115",
+    "itsdangerous>=2.2",
     "lxml>=5",
     "openai>=3.55.0",
     "openpyxl>=3.1",
     "pillow>=11",
     "psycopg[binary]>=3.3",
     "python-multipart>=0.0.12",
-    "sqlalchemy>=2.1",
+    "sqladmin[i18n]>=0.32",
+    "sqlalchemy[asyncio]>=2.1",
     "uvicorn[standard]>=0.32",
 ]
 

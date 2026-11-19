@@ -39,3 +39,7 @@ LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
 # БД: журнал, токены, промпты. В кластере — Postgres (postgresql+psycopg://…) или sqlite на PVC
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///docx2md.sqlite")
+
+# админка: {"secret_key": "...", "users": {"логин": "pbkdf2_sha256$…"}} из Secret
+ADMIN_FILE = os.environ.get("ADMIN_FILE", "/run/secrets/docx2md/admin.json")
+ADMIN_COOKIE_SECURE = os.environ.get("ADMIN_COOKIE_SECURE", "0") == "1"  # за HTTPS — включить

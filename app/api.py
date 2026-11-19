@@ -11,6 +11,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 
 from app import journal, settings
+from app.admin import PREFIX as ADMIN, setup_admin
 from app.auth import require_token
 from app.limits import UnsafeDocument
 from app.llm import ProviderNotConfigured, get_describer
@@ -25,6 +26,7 @@ log = logging.getLogger("docx2md")
 
 docs = {} if settings.ENABLE_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 app = FastAPI(title="docx2md", version="0.1.0", **docs)
+setup_admin(app)  # /admin — свой вход по логину и паролю, Bearer-токен не нужен
 
 ZIP_MAGIC = b"PK\x03\x04"  # docx — это zip-архив
 PUBLIC = {"/health"} | ({"/docs", "/redoc", "/openapi.json"} if settings.ENABLE_DOCS else set())
@@ -44,7 +46,8 @@ async def access(request: Request, call_next):
     started = time.perf_counter()
     status = 500
     try:
-        if request.url.path not in PUBLIC:  # закрыто всё, что явно не открыто
+        path = request.url.path
+        if path not in PUBLIC and not _is_admin(path):  # закрыто всё, что явно не открыто
             try:
                 request.state.fields["client"] = require_token(request)
             except HTTPException as e:
@@ -59,7 +62,8 @@ async def access(request: Request, call_next):
         return response
     finally:
         seconds = time.perf_counter() - started
-        if not (request.url.path in QUIET and status < 400):
+        quiet = request.url.path in QUIET or request.url.path.startswith(f"{ADMIN}/statics/")
+        if not (quiet and status < 400):
             _log_request(request, status, seconds)
         fields = request.state.fields
         if request.url.path in JOURNAL and fields.get("client"):
@@ -67,6 +71,10 @@ async def access(request: Request, call_next):
                 journal.save, rid, status, round(seconds * 1000), fields, request.state.warnings
             )
         request_id.reset(token)
+
+
+def _is_admin(path: str) -> bool:
+    return path == ADMIN or path.startswith(f"{ADMIN}/")
 
 
 def _log_request(request: Request, status: int, seconds: float) -> None:

@@ -36,8 +36,22 @@ def engine() -> Engine:
     return _engine(settings.DATABASE_URL)
 
 
+class LazySession(Session):
+    """Сессия, которая берёт движок по текущему DATABASE_URL в момент создания.
+
+    Нужна админке: sqladmin получает фабрику сессий при старте, а тесты меняют БД на лету.
+    """
+
+    def __init__(self, **kw):
+        kw["bind"] = engine()
+        super().__init__(**kw)
+
+
+SessionMaker = sessionmaker(class_=LazySession, expire_on_commit=False)
+
+
 def session() -> Session:
-    return sessionmaker(engine(), expire_on_commit=False)()
+    return SessionMaker()
 
 
 def upgrade() -> None:
