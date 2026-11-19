@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -63,3 +63,27 @@ class ApiToken(Base):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Prompt(Base):
+    """Версия промпта. Текст не меняется после создания: новая формулировка — новая версия,
+    иначе результаты экспериментов не сравнить по prompt_version."""
+
+    __tablename__ = "prompt"
+    __table_args__ = (UniqueConstraint("name", "version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))  # describe_image
+    version: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_by: Mapped[str | None] = mapped_column(String(64))
+
+    @property
+    def label(self) -> str:
+        return f"{self.name}.v{self.version}"
+
+    def __str__(self) -> str:
+        return self.label

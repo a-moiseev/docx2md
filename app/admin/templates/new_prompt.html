@@ -1,0 +1,31 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Новая версия промпта описания картинок</h3></div>
+  <div class="card-body">
+    <p class="text-secondary">
+      Ниже — текст основной версии <b>{{ current.label }}</b>. Измените его и сохраните: получится
+      новая версия со следующим номером. Старые версии не меняются — по <code>prompt_version</code>
+      в ответе и журнале результаты можно сравнивать.
+    </p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label">Текст</label>
+        <textarea name="text" class="form-control font-monospace" rows="24" required>{{ text }}</textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Что изменено</label>
+        <input name="comment" class="form-control" value="{{ comment }}" placeholder="например: таблицы целиком, без «×N»">
+      </div>
+      <div class="mb-3">
+        <label class="form-check">
+          <input class="form-check-input" type="checkbox" name="make_default" value="1">
+          <span class="form-check-label">Сразу сделать основной</span>
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit">Сохранить версию</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

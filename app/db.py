@@ -64,6 +64,10 @@ def upgrade() -> None:
     cfg.attributes["engine"] = engine()
     command.upgrade(cfg, "head")
 
+    from app.prompts import seed
+
+    seed()  # первая версия промпта из файла, если в БД пусто
+
 
 if __name__ == "__main__":  # python -m app.db — из entrypoint.sh
     upgrade()

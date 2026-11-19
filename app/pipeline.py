@@ -7,7 +7,7 @@ from app import settings
 from app.limits import check_zip
 from app.llm.base import Describer
 from app.options import ImageInfo, UsageInfo
-from app.prompts import DESCRIBE_IMAGE_VERSION, load_prompt
+from app.prompts import ActivePrompt
 from app.steps.describe import describe_images, render_descriptions
 from app.steps.embeddings import extract_embeddings, render_embeds
 from app.steps.highlight import mark_highlights, render_marks
@@ -68,11 +68,11 @@ async def convert_docx(
 
 
 async def describe_markdown(
-    markdown: str, root: Path, describer: Describer, model: str
+    markdown: str, root: Path, describer: Describer, model: str, prompt: ActivePrompt
 ) -> tuple[str, list[ImageInfo], UsageInfo, list[str]]:
     """Описывает картинки итогового md и вставляет описания. Картинки лежат в root."""
     refs = find_images(markdown)
-    results, usage = await describe_images(refs, root, describer, model, load_prompt())
+    results, usage = await describe_images(refs, root, describer, model, prompt.text)
     images = [
         ImageInfo(
             index=r.ref.index,
@@ -85,6 +85,3 @@ async def describe_markdown(
     ]
     warnings = [f"рисунок {r.ref.index} ({r.ref.src}): {r.skipped}" for r in results if r.skipped]
     return render_descriptions(markdown, results), images, UsageInfo(**asdict(usage)), warnings
-
-
-PROMPT_VERSION = f"describe_image.{DESCRIBE_IMAGE_VERSION}"

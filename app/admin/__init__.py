@@ -8,6 +8,7 @@ from sqladmin.i18n import I18nConfig
 
 from app import db, settings
 from app.admin.auth import AdminAuth, secret_key
+from app.admin.prompts import NewPromptView, PromptAdmin
 from app.admin.tokens import ApiTokenAdmin, NewTokenView
 from app.admin.usage import UsageView
 from app.admin.views import ConversionAdmin
@@ -32,6 +33,8 @@ def setup_admin(app: FastAPI) -> Admin:
     )
     admin.add_view(ConversionAdmin)
     admin.add_view(UsageView)
+    admin.add_view(PromptAdmin)
+    admin.add_view(NewPromptView)
     admin.add_view(ApiTokenAdmin)
     admin.add_view(NewTokenView)
     return admin

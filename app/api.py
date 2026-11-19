@@ -18,7 +18,8 @@ from app.llm import ProviderNotConfigured, get_describer
 from app.llm.base import UnknownProvider
 from app.logs import request_id, setup_logging
 from app.options import ConvertResponse
-from app.pipeline import PROMPT_VERSION, convert_docx, describe_markdown
+from app.pipeline import convert_docx, describe_markdown
+from app.prompts import active_prompt
 from app.steps.pandoc import PandocError, PandocTimeout
 
 setup_logging()
@@ -166,8 +167,9 @@ async def convert(
             fields.update(warnings=len(warnings), md_chars=len(markdown))
             return ConvertResponse(markdown=markdown, warnings=warnings)
         t = time.perf_counter()
+        prompt = await asyncio.to_thread(active_prompt)
         markdown, images, usage, img_warnings = await describe_markdown(
-            markdown, workdir, describer, model or describer.default_model
+            markdown, workdir, describer, model or describer.default_model, prompt
         )
         fields["describe_ms"] = round((time.perf_counter() - t) * 1000)
 
@@ -177,12 +179,12 @@ async def convert(
         md_chars=len(markdown),
         images=len(images),
         llm=usage.model_dump(),
-        prompt_version=PROMPT_VERSION,
+        prompt_version=prompt.label,
     )
     return ConvertResponse(
         markdown=markdown,
         warnings=warnings + img_warnings,
         images=images,
         usage=usage,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=prompt.label,
     )
