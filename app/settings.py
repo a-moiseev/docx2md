@@ -32,3 +32,7 @@ LLM_GLOBAL_CONCURRENCY = _int("LLM_GLOBAL_CONCURRENCY", 12)  # запросов 
 # доступ
 API_TOKENS_FILE = os.environ.get("API_TOKENS_FILE", "/run/secrets/docx2md/tokens.json")
 ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "0") == "1"  # /docs и /openapi.json
+
+# логи
+LOG_FORMAT = os.environ.get("LOG_FORMAT", "json")  # json — для Kibana, text — локально
+LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")

@@ -95,8 +95,7 @@ def require_token(request: Request) -> str:
     if scheme.lower() != "bearer" or not token.strip():
         raise unauthorized
     name = get_store().check(token.strip())
-    if name is None:
-        log.warning("auth: неверный токен с %s", request.client.host if request.client else "?")
+    if name is None:  # в лог попадёт итоговой записью запроса с IP
         raise unauthorized
     request.state.client_name = name
     return name

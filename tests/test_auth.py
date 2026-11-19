@@ -85,5 +85,6 @@ def test_client_name_logged(caplog):
         TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"}).post(
             "/v1/convert", files={"file": ("a.pdf", b"x")}
         )
-    assert "client=test" in caplog.text
+    (rec,) = [r for r in caplog.records if r.getMessage().startswith("POST /v1/convert")]
+    assert rec.fields["client"] == "test"
     assert TOKEN not in caplog.text
