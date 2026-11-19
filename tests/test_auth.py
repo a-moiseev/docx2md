@@ -65,9 +65,10 @@ def test_reload_without_restart(tokens_file):
     assert call(TOKEN).status_code == 401  # отозванный токен больше не работает
 
 
-def test_missing_file_fails_closed(tokens_file):
+def test_missing_file_only_db_tokens(tokens_file):
+    """Файла нет — токены из него не работают, но сервис не падает в 503: есть токены из БД."""
     tokens_file.unlink()
-    assert call(TOKEN).status_code == 503
+    assert call(TOKEN).status_code == 401
 
 
 @pytest.mark.parametrize(

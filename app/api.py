@@ -49,7 +49,8 @@ async def access(request: Request, call_next):
         path = request.url.path
         if path not in PUBLIC and not _is_admin(path):  # закрыто всё, что явно не открыто
             try:
-                request.state.fields["client"] = require_token(request)
+                # файл и БД — в отдельном потоке, чтобы не держать цикл событий
+                request.state.fields["client"] = await asyncio.to_thread(require_token, request)
             except HTTPException as e:
                 request.state.fields["error"] = e.detail
                 response = JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)

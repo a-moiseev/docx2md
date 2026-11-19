@@ -8,10 +8,11 @@ HTTP-сервис: принимает `.docx`, возвращает Markdown д�
 
 ## Доступ
 
-Запросы к `/v1/*` — с заголовком `Authorization: Bearer <токен>`. Токены лежат в `tokens.json`
-(`{"n8n": "<токен>", ...}`, не короче 32 символов, сгенерировать: `openssl rand -hex 32`),
-путь — `API_TOKENS_FILE` (по умолчанию `/run/secrets/docx2md/tokens.json`). Файл перечитывается
-при изменении, рестарт не нужен. `/docs` включается `ENABLE_DOCS=1`.
+Запросы к `/v1/*` — с заголовком `Authorization: Bearer <токен>`. Токены выдаются в админке
+(«Доступ → Выдать токен», в БД только хеш) или лежат в `tokens.json` из Secret
+(`{"n8n": "<токен>", ...}`, не короче 32 символов, `openssl rand -hex 32`; путь — `API_TOKENS_FILE`,
+по умолчанию `/run/secrets/docx2md/tokens.json`, файл необязателен и перечитывается без рестарта).
+`/docs` включается `ENABLE_DOCS=1`.
 
 ## Логи
 
@@ -22,7 +23,8 @@ HTTP-сервис: принимает `.docx`, возвращает Markdown д�
 
 ## Админка
 
-`/admin` — журнал запросов (только метаданные, без текста ТЗ). Вход по логину и паролю из
+`/admin` — журнал запросов (только метаданные, без текста ТЗ), расход (цены моделей —
+`LLM_PRICES='{"claude-haiku-5-5": [вход, выход]}'`, $ за 1M токенов), токены API. Вход по логину и паролю из
 `admin.json` (`ADMIN_FILE`, по умолчанию `/run/secrets/docx2md/admin.json`):
 `{"secret_key": "<openssl rand -hex 32>", "users": {"alex": "<хеш>"}}`.
 Хеш пароля: `python -m app.admin.passwd`. За HTTPS — `ADMIN_COOKIE_SECURE=1`.
