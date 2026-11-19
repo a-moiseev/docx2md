@@ -28,3 +28,7 @@ IMAGE_MAX_PIXELS = _int("IMAGE_MAX_PIXELS", 40_000_000)  # больше — не
 PANDOC_MAX_MEM = os.environ.get("PANDOC_MAX_MEM", "512m")  # лимит памяти процесса pandoc
 PANDOC_CONCURRENCY = _int("PANDOC_CONCURRENCY", 2)  # pandoc одновременно на весь сервис
 LLM_GLOBAL_CONCURRENCY = _int("LLM_GLOBAL_CONCURRENCY", 12)  # запросов к LLM на весь сервис
+
+# доступ
+API_TOKENS_FILE = os.environ.get("API_TOKENS_FILE", "/run/secrets/docx2md/tokens.json")
+ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "0") == "1"  # /docs и /openapi.json

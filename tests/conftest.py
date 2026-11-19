@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 
@@ -9,9 +10,21 @@ from app.api import app
 requires_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="нет pandoc")
 
 
+TOKEN = "t" * 40
+
+
+@pytest.fixture(autouse=True)
+def tokens_file(tmp_path, monkeypatch):
+    """Файл токенов как из Secret; все тесты по умолчанию с токеном клиента «test»."""
+    path = tmp_path / "tokens.json"
+    path.write_text(json.dumps({"test": TOKEN}))
+    monkeypatch.setattr("app.settings.API_TOKENS_FILE", str(path))
+    return path
+
+
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"})
 
 
 @pytest.fixture

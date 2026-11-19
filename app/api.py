@@ -2,9 +2,11 @@ import logging
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 
 from app import settings
+from app.auth import require_token
 from app.limits import UnsafeDocument
 from app.options import ConvertResponse
 from app.llm import ProviderNotConfigured, get_describer
@@ -12,10 +14,23 @@ from app.llm.base import UnknownProvider
 from app.pipeline import PROMPT_VERSION, convert_docx, describe_markdown
 from app.steps.pandoc import PandocError, PandocTimeout
 
-app = FastAPI(title="docx2md", version="0.1.0")
+docs = {} if settings.ENABLE_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="docx2md", version="0.1.0", **docs)
 log = logging.getLogger("docx2md")
 
 ZIP_MAGIC = b"PK\x03\x04"  # docx — это zip-архив
+PUBLIC = {"/health"} | ({"/docs", "/redoc", "/openapi.json"} if settings.ENABLE_DOCS else set())
+
+
+@app.middleware("http")
+async def auth(request: Request, call_next):
+    """Токен проверяем до чтения тела: без него не принимаем 50 МБ загрузки."""
+    if request.url.path not in PUBLIC:  # закрыто всё, что явно не открыто
+        try:
+            require_token(request)
+        except HTTPException as e:
+            return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
+    return await call_next(request)
 
 
 @app.get("/health")
@@ -25,11 +40,13 @@ def health() -> dict[str, str]:
 
 @app.post("/v1/convert", response_model=ConvertResponse)
 async def convert(
+    request: Request,
     file: UploadFile,
     describe_images: bool = Form(True),
     provider: str = Form("anthropic"),
     model: str | None = Form(None),
 ) -> ConvertResponse:
+    log.info("convert: client=%s file=%s", request.state.client_name, file.filename)
     describer = None
     if describe_images:
         try:
