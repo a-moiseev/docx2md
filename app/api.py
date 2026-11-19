@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 import tempfile
@@ -9,7 +10,7 @@ from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 
-from app import settings
+from app import journal, settings
 from app.auth import require_token
 from app.limits import UnsafeDocument
 from app.llm import ProviderNotConfigured, get_describer
@@ -27,6 +28,7 @@ app = FastAPI(title="docx2md", version="0.1.0", **docs)
 
 ZIP_MAGIC = b"PK\x03\x04"  # docx — это zip-архив
 PUBLIC = {"/health"} | ({"/docs", "/redoc", "/openapi.json"} if settings.ENABLE_DOCS else set())
+JOURNAL = {"/v1/convert"}  # что пишем в журнал БД (только запросы с действующим токеном)
 QUIET = {"/health"}  # пробы Kubernetes раз в несколько секунд — не логируем успешные
 REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
@@ -38,6 +40,7 @@ async def access(request: Request, call_next):
     rid = rid if REQUEST_ID_RE.fullmatch(rid) else uuid.uuid4().hex
     token = request_id.set(rid)
     request.state.fields = {}  # поля итоговой записи, заполняет обработчик
+    request.state.warnings = []  # предупреждения конвертации — только в журнал БД
     started = time.perf_counter()
     status = 500
     try:
@@ -55,8 +58,14 @@ async def access(request: Request, call_next):
         response.headers["X-Request-ID"] = rid
         return response
     finally:
+        seconds = time.perf_counter() - started
         if not (request.url.path in QUIET and status < 400):
-            _log_request(request, status, time.perf_counter() - started)
+            _log_request(request, status, seconds)
+        fields = request.state.fields
+        if request.url.path in JOURNAL and fields.get("client"):
+            await asyncio.to_thread(
+                journal.save, rid, status, round(seconds * 1000), fields, request.state.warnings
+            )
         request_id.reset(token)
 
 
@@ -144,6 +153,7 @@ async def convert(
             fields["convert_ms"] = round((time.perf_counter() - t) * 1000)
 
         if describer is None:
+            request.state.warnings.extend(warnings)
             fields.update(warnings=len(warnings), md_chars=len(markdown))
             return ConvertResponse(markdown=markdown, warnings=warnings)
         t = time.perf_counter()
@@ -152,6 +162,7 @@ async def convert(
         )
         fields["describe_ms"] = round((time.perf_counter() - t) * 1000)
 
+    request.state.warnings.extend(warnings + img_warnings)
     fields.update(
         warnings=len(warnings) + len(img_warnings),
         md_chars=len(markdown),

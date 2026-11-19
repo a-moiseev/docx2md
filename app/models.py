@@ -36,7 +36,7 @@ class Conversion(Base):
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     md_chars: Mapped[int | None] = mapped_column(Integer)
-    warnings: Mapped[list[str] | None] = mapped_column(JSON)
+    warnings: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
 
     def __str__(self) -> str:
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.client} {self.file}"
