@@ -13,6 +13,7 @@ from app.steps.embeddings import extract_embeddings, render_embeds
 from app.steps.highlight import mark_highlights, render_marks
 from app.steps.images import find_images
 from app.steps.pandoc import docx_to_markdown
+from app.steps.toc import strip_toc
 from app.steps.xlsx import xlsx_to_markdown
 
 MAX_EMBED_DEPTH = 2
@@ -31,8 +32,10 @@ async def convert_docx(
 
     no_embeds = workdir / "no_embeds.docx"
     embeds = extract_embeddings(raw, no_embeds)
+    no_toc = workdir / "no_toc.docx"
+    strip_toc(no_embeds, no_toc)
     src = workdir / "input.docx"
-    mark_highlights(no_embeds, src)
+    mark_highlights(no_toc, src)
 
     markdown, warnings = await docx_to_markdown(
         src, root, settings.PANDOC_TIMEOUT, media_dir=rel, shift_headings=2 * depth
