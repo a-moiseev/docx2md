@@ -1,0 +1,42 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Conversion(Base):
+    """Журнал запросов к /v1/convert. Только метаданные — текста ТЗ здесь нет (NDA)."""
+
+    __tablename__ = "conversion"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    request_id: Mapped[str] = mapped_column(String(64), index=True)
+    client: Mapped[str | None] = mapped_column(String(64), index=True)
+    file: Mapped[str | None] = mapped_column(String(255))
+    size_kb: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[int] = mapped_column(Integer, index=True)
+    error: Mapped[str | None] = mapped_column(Text)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    convert_ms: Mapped[int | None] = mapped_column(Integer)
+    describe_ms: Mapped[int | None] = mapped_column(Integer)
+    describe_images: Mapped[bool | None] = mapped_column(Boolean)
+    provider: Mapped[str | None] = mapped_column(String(32), index=True)
+    model: Mapped[str | None] = mapped_column(String(64), index=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(64))
+    images: Mapped[int | None] = mapped_column(Integer)
+    described: Mapped[int | None] = mapped_column(Integer)
+    failed: Mapped[int | None] = mapped_column(Integer)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    md_chars: Mapped[int | None] = mapped_column(Integer)
+    warnings: Mapped[list[str] | None] = mapped_column(JSON)
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.client} {self.file}"

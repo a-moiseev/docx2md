@@ -36,3 +36,6 @@ ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "0") == "1"  # /docs и /openapi.jso
 # логи
 LOG_FORMAT = os.environ.get("LOG_FORMAT", "json")  # json — для Kibana, text — локально
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+
+# БД: журнал, токены, промпты. В кластере — Postgres (postgresql+psycopg://…) или sqlite на PVC
+DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///docx2md.sqlite")

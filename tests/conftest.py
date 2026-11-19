@@ -22,6 +22,17 @@ def tokens_file(tmp_path, monkeypatch):
     return path
 
 
+@pytest.fixture(autouse=True)
+def database(tmp_path, monkeypatch):
+    """Своя sqlite на каждый тест, схема — теми же миграциями, что в проде."""
+    from app import db
+
+    monkeypatch.setattr("app.settings.DATABASE_URL", f"sqlite:///{tmp_path / 'test.sqlite'}")
+    db.upgrade()
+    yield
+    db.engine().dispose()
+
+
 @pytest.fixture
 def client():
     return TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"})

@@ -27,10 +27,11 @@ RUN uv venv /python/venv \
 COPY app ./app
 COPY entrypoint.sh /entrypoint.sh
 
-RUN useradd --create-home --uid 1000 app
+# /data — для sqlite (в кластере сюда монтируется PVC или задаётся Postgres в DATABASE_URL)
+RUN useradd --create-home --uid 1000 app && mkdir /data && chown app:app /data
 USER app
 
-ENV PATH="/python/venv/bin:$PATH"
+ENV PATH="/python/venv/bin:$PATH" DATABASE_URL=sqlite:////data/docx2md.sqlite
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
