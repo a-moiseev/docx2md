@@ -1,4 +1,3 @@
-import json
 import shutil
 import subprocess
 
@@ -10,16 +9,7 @@ from app.api import app
 requires_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="нет pandoc")
 
 
-TOKEN = "t" * 40
-
-
-@pytest.fixture(autouse=True)
-def tokens_file(tmp_path, monkeypatch):
-    """Файл токенов как из Secret; все тесты по умолчанию с токеном клиента «test»."""
-    path = tmp_path / "tokens.json"
-    path.write_text(json.dumps({"test": TOKEN}))
-    monkeypatch.setattr("app.settings.API_TOKENS_FILE", str(path))
-    return path
+TOKEN = "d2m_" + "t" * 64  # токен клиента «test», кладётся в БД каждого теста
 
 
 @pytest.fixture(autouse=True)
@@ -29,6 +19,12 @@ def database(tmp_path, monkeypatch):
 
     monkeypatch.setattr("app.settings.DATABASE_URL", f"sqlite:///{tmp_path / 'test.sqlite'}")
     db.upgrade()
+    from app.auth import token_hash
+    from app.models import ApiToken
+
+    with db.session() as s:
+        s.add(ApiToken(name="test", token_hash=token_hash(TOKEN), prefix=TOKEN[:12]))
+        s.commit()
     yield
     db.engine().dispose()
 

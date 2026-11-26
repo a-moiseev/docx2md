@@ -64,8 +64,8 @@ def test_duplicate_names():
     issue("analyst", None, None)
     with pytest.raises(ValueError, match="уже есть"):
         issue("analyst", None, None)
-    with pytest.raises(ValueError, match="tokens.json"):
-        issue("test", None, None)  # имя из файла токенов
+    with pytest.raises(ValueError, match="уже есть"):
+        issue("test", None, None)  # токен тестового клиента из conftest
 
 
 def test_last_used_throttled(monkeypatch):
@@ -115,4 +115,4 @@ def test_token_pages_require_login():
     assert c.get("/admin/tokens/new").status_code in (302, 303)
     assert c.post("/admin/tokens/new", data={"name": "evil"}).status_code in (302, 303)
     with db.session() as s:
-        assert s.scalars(select(ApiToken)).first() is None
+        assert s.scalars(select(ApiToken).where(ApiToken.name == "evil")).first() is None

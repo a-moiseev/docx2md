@@ -11,7 +11,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse
 
 from app import db
-from app.auth import get_store, new_token, token_hash
+from app.auth import new_token, token_hash
 from app.models import ApiToken
 
 NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -88,8 +88,6 @@ def issue(name: str, comment: str | None, by: str | None) -> str:
     """Создаёт токен, возвращает его (единственный раз). ValueError — понятная ошибка."""
     if not NAME_RE.fullmatch(name):
         raise ValueError("Имя клиента: латиница, цифры, точка, дефис, подчёркивание (до 64)")
-    if name in get_store().names():
-        raise ValueError(f"Клиент «{name}» уже есть в tokens.json — выберите другое имя")
     token = new_token()
     with db.session() as s:
         if s.scalars(select(ApiToken).where(ApiToken.name == name)).first():

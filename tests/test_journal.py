@@ -64,7 +64,7 @@ def test_db_failure_does_not_break_request(client, monkeypatch):
     def boom():
         raise RuntimeError("БД недоступна")
 
-    monkeypatch.setattr("app.db.session", boom)
+    monkeypatch.setattr("app.journal.db", type("DB", (), {"session": staticmethod(boom)}))
     assert post(client, b"hello").status_code == 415
 
 

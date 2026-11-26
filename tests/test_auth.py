@@ -1,13 +1,8 @@
-import json
-import os
-
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api import app
 from tests.conftest import TOKEN
-
-OTHER = "o" * 40
 
 
 def call(token=None, header=None):
@@ -55,29 +50,25 @@ def test_health_and_unknown_paths():
     )  # /docs выключены по умолчанию
 
 
-def test_reload_without_restart(tokens_file):
-    assert call(OTHER).status_code == 401
-    tokens_file.write_text(json.dumps({"test": TOKEN, "n8n": OTHER}))
-    os.utime(tokens_file, ns=(1, 1))  # гарантированно новый mtime
-    assert call(OTHER).status_code == 422
-    tokens_file.write_text(json.dumps({"n8n": OTHER}))
-    os.utime(tokens_file, ns=(2, 2))
-    assert call(TOKEN).status_code == 401  # отозванный токен больше не работает
+def test_revoked_token():
+    from datetime import datetime, timezone
 
+    from sqlalchemy import update
 
-def test_missing_file_only_db_tokens(tokens_file):
-    """Файла нет — токены из него не работают, но сервис не падает в 503: есть токены из БД."""
-    tokens_file.unlink()
+    from app import db
+    from app.models import ApiToken
+
+    with db.session() as s:
+        s.execute(update(ApiToken).values(revoked_at=datetime.now(timezone.utc)))
+        s.commit()
     assert call(TOKEN).status_code == 401
 
 
-@pytest.mark.parametrize(
-    "content",
-    ["not json", "[]", "{}", json.dumps({"x": "short"}), json.dumps({"a": TOKEN, "b": TOKEN})],
-)
-def test_bad_file_fails_closed(tokens_file, content):
-    tokens_file.write_text(content)
-    os.utime(tokens_file, ns=(3, 3))
+def test_db_down_is_503(monkeypatch):
+    def boom():
+        raise RuntimeError("БД недоступна")
+
+    monkeypatch.setattr("app.auth.db.session", boom)
     assert call(TOKEN).status_code == 503
 
 
