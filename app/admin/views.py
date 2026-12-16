@@ -6,12 +6,12 @@ from app.models import Conversion
 
 def _ms(m, attr):
     v = getattr(m, attr)
-    return None if v is None else f"{v / 1000:.1f} с"
+    return None if v is None else f"{v / 1000:.1f} s"
 
 
 class ConversionAdmin(ModelView, model=Conversion):
-    name = "Запрос"
-    name_plural = "Журнал запросов"
+    name = "Request"
+    name_plural = "Request journal"
     icon = "fa-solid fa-list"
     can_create = can_edit = can_delete = False  # the journal is read-only
     page_size = 50
@@ -38,33 +38,33 @@ class ConversionAdmin(ModelView, model=Conversion):
         Conversion.images,
     ]
     column_filters = [
-        AllUniqueStringValuesFilter(Conversion.client, title="Клиент"),
-        OperationColumnFilter(Conversion.status, title="Статус"),
-        AllUniqueStringValuesFilter(Conversion.model, title="Модель"),
-        BooleanFilter(Conversion.describe_images, title="Описание картинок"),
+        AllUniqueStringValuesFilter(Conversion.client, title="Client"),
+        OperationColumnFilter(Conversion.status, title="Status"),
+        AllUniqueStringValuesFilter(Conversion.model, title="Model"),
+        BooleanFilter(Conversion.describe_images, title="Image descriptions"),
     ]
     column_labels = {
-        Conversion.created_at: "Время",
+        Conversion.created_at: "Time",
         Conversion.request_id: "Request ID",
-        Conversion.client: "Клиент",
-        Conversion.file: "Файл",
-        Conversion.size_kb: "Размер, КБ",
-        Conversion.status: "Статус",
-        Conversion.error: "Ошибка",
-        Conversion.duration_ms: "Всего",
-        Conversion.convert_ms: "Конвертация",
-        Conversion.describe_ms: "Описание картинок",
-        Conversion.describe_images: "Описывать картинки",
-        Conversion.provider: "Провайдер",
-        Conversion.model: "Модель",
-        Conversion.prompt_version: "Промпт",
-        Conversion.images: "Картинок",
-        Conversion.described: "Описано",
-        Conversion.failed: "Не удалось",
-        Conversion.input_tokens: "Токенов вход",
-        Conversion.output_tokens: "Токенов выход",
-        Conversion.md_chars: "Символов md",
-        Conversion.warnings: "Предупреждения",
+        Conversion.client: "Client",
+        Conversion.file: "File",
+        Conversion.size_kb: "Size, KB",
+        Conversion.status: "Status",
+        Conversion.error: "Error",
+        Conversion.duration_ms: "Total",
+        Conversion.convert_ms: "Conversion",
+        Conversion.describe_ms: "Image descriptions",
+        Conversion.describe_images: "Describe images",
+        Conversion.provider: "Provider",
+        Conversion.model: "Model",
+        Conversion.prompt_version: "Prompt",
+        Conversion.images: "Images",
+        Conversion.described: "Described",
+        Conversion.failed: "Failed",
+        Conversion.input_tokens: "Input tokens",
+        Conversion.output_tokens: "Output tokens",
+        Conversion.md_chars: "Markdown chars",
+        Conversion.warnings: "Warnings",
     }
     column_formatters = {
         Conversion.created_at: lambda m, a: f"{m.created_at:%Y-%m-%d %H:%M:%S}",

@@ -6,10 +6,10 @@ import secrets
 from app.admin.auth import hash_password
 
 if __name__ == "__main__":
-    password = getpass.getpass("Пароль: ")
-    if password != getpass.getpass("Ещё раз: "):
-        raise SystemExit("Пароли не совпадают")
+    password = getpass.getpass("Password: ")
+    if password != getpass.getpass("Again: "):
+        raise SystemExit("Passwords do not match")
     if len(password) < 12:
-        raise SystemExit("Пароль короче 12 символов")
+        raise SystemExit("Password is shorter than 12 characters")
     print(hash_password(password))
-    print(f"secret_key, если ещё нет: {secrets.token_hex(32)}")
+    print(f"secret_key, if you have none yet: {secrets.token_hex(32)}")

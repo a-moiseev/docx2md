@@ -99,7 +99,6 @@ Login is by username and password from `admin.json` (`ADMIN_FILE`, default
 ```
 
 Make a password hash with `python -m app.admin.passwd`. Behind HTTPS set `ADMIN_COOKIE_SECURE=1`.
-The admin panel UI is in Russian.
 
 ## Run
 

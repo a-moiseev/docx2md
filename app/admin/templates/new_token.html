@@ -1,35 +1,35 @@
 {% extends "sqladmin/layout.html" %}
 {% block content %}
 <div class="card" style="max-width: 720px">
-  <div class="card-header"><h3 class="card-title">Выдать токен API</h3></div>
+  <div class="card-header"><h3 class="card-title">Issue an API token</h3></div>
   <div class="card-body">
   {% if token %}
     <div class="alert alert-success">
-      Токен для <b>{{ name }}</b> создан. Скопируйте его сейчас — <b>больше он показан не будет</b>
-      (в БД хранится только хеш).
+      The token for <b>{{ name }}</b> is issued. Copy it now: <b>it will not be shown again</b>
+      (the database keeps only its hash).
     </div>
     <div class="input-group mb-3">
       <input id="token" class="form-control font-monospace" value="{{ token }}" readonly>
       <button class="btn btn-outline-primary" type="button"
-        onclick="navigator.clipboard.writeText(document.getElementById('token').value); this.textContent='Скопировано'">Копировать</button>
+        onclick="navigator.clipboard.writeText(document.getElementById('token').value); this.textContent='Copied'">Copy</button>
     </div>
-    <p class="text-secondary">В n8n: credential «Header Auth», имя заголовка <code>Authorization</code>,
-      значение <code>Bearer &lt;токен&gt;</code>.</p>
-    <a class="btn btn-secondary" href="{{ url_for('admin:list', identity='api-token') }}">К списку токенов</a>
+    <p class="text-secondary">The client sends it in the header
+      <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+    <a class="btn btn-secondary" href="{{ url_for('admin:list', identity='api-token') }}">Back to tokens</a>
   {% else %}
     {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
     <form method="post">
       <div class="mb-3">
-        <label class="form-label">Клиент</label>
-        <input name="name" class="form-control" value="{{ name }}" placeholder="n8n, analyst-ivanova…"
+        <label class="form-label">Client</label>
+        <input name="name" class="form-control" value="{{ name }}" placeholder="agent-prod, analyst-smith…"
                pattern="[A-Za-z0-9._\-]{1,64}" required>
-        <div class="form-hint">Имя попадёт в журнал и логи. Латиница, цифры, «.», «-», «_».</div>
+        <div class="form-hint">The name goes to the journal and the logs. Latin letters, digits, ".", "-", "_".</div>
       </div>
       <div class="mb-3">
-        <label class="form-label">Комментарий</label>
-        <input name="comment" class="form-control" value="{{ comment }}" placeholder="для чего, кто владелец">
+        <label class="form-label">Comment</label>
+        <input name="comment" class="form-control" value="{{ comment }}" placeholder="purpose, owner">
       </div>
-      <button class="btn btn-primary" type="submit">Выдать</button>
+      <button class="btn btn-primary" type="submit">Issue</button>
     </form>
   {% endif %}
   </div>

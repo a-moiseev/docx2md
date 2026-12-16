@@ -63,9 +63,9 @@ def test_bad_names(name):
 
 def test_duplicate_names():
     issue("analyst", None, None)
-    with pytest.raises(ValueError, match="уже есть"):
+    with pytest.raises(ValueError, match="already exists"):
         issue("analyst", None, None)
-    with pytest.raises(ValueError, match="уже есть"):
+    with pytest.raises(ValueError, match="already exists"):
         issue("test", None, None)  # the test client's token from conftest
 
 
@@ -79,7 +79,7 @@ def test_last_used_throttled(monkeypatch):
 
 def test_admin_issue_page_shows_token_once():
     c = logged_in()
-    assert "Выдать токен API" in c.get("/admin/tokens/new").text
+    assert "Issue an API token" in c.get("/admin/tokens/new").text
     r = c.post("/admin/tokens/new", data={"name": "n8n-prod", "comment": "прод"})
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     token = re.search(r'value="(d2m_[0-9a-f]{64})"', r.text).group(1)

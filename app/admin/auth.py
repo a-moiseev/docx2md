@@ -43,7 +43,7 @@ def read_config() -> dict:
         with open(settings.ADMIN_FILE, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError) as e:
-        log.warning("админка: файл %s не прочитан: %s", settings.ADMIN_FILE, e)
+        log.warning("admin: cannot read %s: %s", settings.ADMIN_FILE, e)
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -53,7 +53,7 @@ def secret_key() -> str:
     key = read_config().get("secret_key")
     if isinstance(key, str) and len(key) >= 32:
         return key
-    log.warning("админка: нет secret_key (≥32 символов) в %s — ключ случайный", settings.ADMIN_FILE)
+    log.warning("admin: no secret_key (>=32 chars) in %s, using a random key", settings.ADMIN_FILE)
     return secrets.token_hex(32)
 
 
@@ -67,9 +67,9 @@ class AdminAuth(AuthenticationBackend):
         ok = check_password(password, encoded or hash_password("x", "x" * 32))
         if ok and encoded:
             request.session.update({"admin": login})
-            log.info("админка: вход %s", login)
+            log.info("admin: login %s", login)
             return True
-        log.warning("админка: неудачный вход %r", login[:64])
+        log.warning("admin: failed login %r", login[:64])
         await asyncio.sleep(1)  # brute force: at most one attempt per second per request
         return False
 

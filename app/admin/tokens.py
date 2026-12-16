@@ -22,10 +22,10 @@ def _dt(v):
 
 
 class ApiTokenAdmin(ModelView, model=ApiToken):
-    name = "Токен"
-    name_plural = "Токены API"
+    name = "Token"
+    name_plural = "API tokens"
     icon = "fa-solid fa-key"
-    category = "Доступ"
+    category = "Access"
     can_create = False  # issued on the "Issue token" page: the token itself is shown once
     can_delete = False  # revoked rather than deleted: history is kept
     can_export = False
@@ -44,18 +44,18 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
     column_default_sort = ("created_at", True)
     column_searchable_list = [ApiToken.name, ApiToken.prefix]
     column_labels = {
-        ApiToken.name: "Клиент",
-        ApiToken.prefix: "Начало токена",
-        "active": "Активен",
-        ApiToken.created_at: "Выдан",
-        ApiToken.created_by: "Кем",
-        ApiToken.last_used_at: "Последнее использование",
-        ApiToken.revoked_at: "Отозван",
-        ApiToken.comment: "Комментарий",
+        ApiToken.name: "Client",
+        ApiToken.prefix: "Token prefix",
+        "active": "Active",
+        ApiToken.created_at: "Issued",
+        ApiToken.created_by: "Issued by",
+        ApiToken.last_used_at: "Last used",
+        ApiToken.revoked_at: "Revoked",
+        ApiToken.comment: "Comment",
     }
     column_formatters = {
         ApiToken.prefix: lambda m, a: f"{m.prefix}…",
-        "active": lambda m, a: "да" if m.active else "нет",
+        "active": lambda m, a: "yes" if m.active else "no",
         ApiToken.created_at: lambda m, a: _dt(m.created_at),
         ApiToken.last_used_at: lambda m, a: _dt(m.last_used_at),
         ApiToken.revoked_at: lambda m, a: _dt(m.revoked_at),
@@ -64,8 +64,8 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
 
     @action(
         name="revoke",
-        label="Отозвать",
-        confirmation_message="Отозвать выбранные токены? Запросы с ними сразу перестанут проходить.",
+        label="Revoke",
+        confirmation_message="Revoke the selected tokens? Requests with them will be rejected right away.",
     )
     async def revoke(self, request: Request):
         pks = [int(p) for p in request.query_params.get("pks", "").split(",") if p.isdigit()]
@@ -87,11 +87,13 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
 def issue(name: str, comment: str | None, by: str | None) -> str:
     """Creates a token and returns it (the only time). ValueError carries a readable error."""
     if not NAME_RE.fullmatch(name):
-        raise ValueError("Имя клиента: латиница, цифры, точка, дефис, подчёркивание (до 64)")
+        raise ValueError("Client name: Latin letters, digits, dot, hyphen, underscore (up to 64)")
     token = new_token()
     with db.session() as s:
         if s.scalars(select(ApiToken).where(ApiToken.name == name)).first():
-            raise ValueError(f"Клиент «{name}» уже есть — отзовите старый токен или назовите иначе")
+            raise ValueError(
+                f'Client "{name}" already exists: revoke the old token or choose another name'
+            )
         s.add(
             ApiToken(
                 name=name,
@@ -104,14 +106,14 @@ def issue(name: str, comment: str | None, by: str | None) -> str:
         try:
             s.commit()
         except IntegrityError:
-            raise ValueError(f"Клиент «{name}» уже есть")
+            raise ValueError(f'Client "{name}" already exists')
     return token
 
 
 class NewTokenView(BaseView):
-    name = "Выдать токен"
+    name = "Issue token"
     icon = "fa-solid fa-plus"
-    category = "Доступ"
+    category = "Access"
 
     @expose("/tokens/new", methods=["GET", "POST"])
     async def new(self, request: Request):

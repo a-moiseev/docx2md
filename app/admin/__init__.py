@@ -4,7 +4,6 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from sqladmin import Admin
-from sqladmin.i18n import I18nConfig
 
 from app import db, settings
 from app.admin.auth import AdminAuth, secret_key
@@ -29,7 +28,6 @@ def setup_admin(app: FastAPI) -> Admin:
             max_age=12 * 3600,
             https_only=settings.ADMIN_COOKIE_SECURE,
         ),
-        i18n_config=I18nConfig(default_locale="ru", language_header_name=None),
     )
     admin.add_view(ConversionAdmin)
     admin.add_view(UsageView)

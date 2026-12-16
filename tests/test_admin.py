@@ -52,9 +52,9 @@ def test_requires_login_not_bearer():
     assert r.status_code in (302, 303)
 
 
-def test_login_page_in_russian():
+def test_login_page_in_english():
     r = TestClient(app).get("/admin/login")
-    assert r.status_code == 200 and "Имя пользователя" in r.text and "Пароль" in r.text
+    assert r.status_code == 200 and "Username" in r.text and "Password" in r.text
 
 
 @pytest.mark.parametrize("user,password", [("alex", "не тот"), ("nobody", PASSWORD), ("", "")])
@@ -83,14 +83,14 @@ def test_journal_visible():
                 file="битый.docx",
                 status=422,
                 duration_ms=3,
-                error="Не удалось прочитать docx",
+                error="Failed to read the docx",
             )
         )
         s.commit()
     c = logged_in()
     r = c.get("/admin/conversion/list")
     assert r.status_code == 200
-    assert "Журнал запросов" in r.text and "CR-2146.docx" in r.text and "1.5 с" in r.text
+    assert "Request journal" in r.text and "CR-2146.docx" in r.text and "1.5 s" in r.text
     assert "битый.docx" in c.get("/admin/conversion/list?search=битый").text
     assert "CR-2146.docx" not in c.get("/admin/conversion/list?search=битый").text
     assert c.get("/admin/conversion/details/1").status_code == 200

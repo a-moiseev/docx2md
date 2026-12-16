@@ -1,30 +1,30 @@
 {% extends "sqladmin/layout.html" %}
 {% block content %}
 <div class="card">
-  <div class="card-header"><h3 class="card-title">Новая версия промпта описания картинок</h3></div>
+  <div class="card-header"><h3 class="card-title">New version of the image description prompt</h3></div>
   <div class="card-body">
     <p class="text-secondary">
-      Ниже — текст основной версии <b>{{ current.label }}</b>. Измените его и сохраните: получится
-      новая версия со следующим номером. Старые версии не меняются — по <code>prompt_version</code>
-      в ответе и журнале результаты можно сравнивать.
+      Below is the text of the main version, <b>{{ current.label }}</b>. Edit it and save to get a
+      new version with the next number. Old versions never change, so results can be compared by
+      <code>prompt_version</code> in the response and the journal.
     </p>
     {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
     <form method="post">
       <div class="mb-3">
-        <label class="form-label">Текст</label>
+        <label class="form-label">Text</label>
         <textarea name="text" class="form-control font-monospace" rows="24" required>{{ text }}</textarea>
       </div>
       <div class="mb-3">
-        <label class="form-label">Что изменено</label>
-        <input name="comment" class="form-control" value="{{ comment }}" placeholder="например: таблицы целиком, без «×N»">
+        <label class="form-label">What changed</label>
+        <input name="comment" class="form-control" value="{{ comment }}" placeholder="for example: full tables, no &quot;×N&quot;">
       </div>
       <div class="mb-3">
         <label class="form-check">
           <input class="form-check-input" type="checkbox" name="make_default" value="1">
-          <span class="form-check-label">Сразу сделать основной</span>
+          <span class="form-check-label">Make it the main version now</span>
         </label>
       </div>
-      <button class="btn btn-primary" type="submit">Сохранить версию</button>
+      <button class="btn btn-primary" type="submit">Save version</button>
     </form>
   </div>
 </div>

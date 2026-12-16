@@ -83,7 +83,7 @@ def usage_report(days: int, now: datetime | None = None) -> Report:
     with db.session() as s:
         total = _row((), s.execute(select(*_cols()).where(where)).one())
         by_cm = [
-            _row((r[0] or "—", r[1] or "без LLM"), r[2:])
+            _row((r[0] or "—", r[1] or "no LLM"), r[2:])
             for r in s.execute(
                 select(c.client, c.model, *_cols())
                 .where(where)
@@ -123,7 +123,7 @@ def usage_report(days: int, now: datetime | None = None) -> Report:
 
 
 class UsageView(BaseView):
-    name = "Расход"
+    name = "Usage"
     icon = "fa-solid fa-chart-column"
 
     @expose("/usage", methods=["GET"])

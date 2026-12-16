@@ -16,10 +16,10 @@ def _dt(v):
 
 
 class PromptAdmin(ModelView, model=Prompt):
-    name = "Промпт"
-    name_plural = "Промпты"
+    name = "Prompt"
+    name_plural = "Prompts"
     icon = "fa-solid fa-message"
-    category = "Промпты"
+    category = "Prompts"
     can_create = False  # new versions have their own page, prefilled with the main version's text
     can_delete = False  # the journal refers to versions: never deleted
     can_export = False
@@ -35,13 +35,13 @@ class PromptAdmin(ModelView, model=Prompt):
     ]
     column_default_sort = [("name", False), ("version", True)]
     column_labels = {
-        Prompt.name: "Промпт",
-        Prompt.version: "Версия",
-        Prompt.is_default: "Основная",
-        Prompt.created_at: "Создана",
-        Prompt.created_by: "Кем",
-        Prompt.comment: "Что изменено",
-        Prompt.text: "Текст",
+        Prompt.name: "Prompt",
+        Prompt.version: "Version",
+        Prompt.is_default: "Main",
+        Prompt.created_at: "Created",
+        Prompt.created_by: "Created by",
+        Prompt.comment: "What changed",
+        Prompt.text: "Text",
     }
     column_formatters = {
         Prompt.version: lambda m, a: f"v{m.version}",
@@ -51,7 +51,7 @@ class PromptAdmin(ModelView, model=Prompt):
     }
     column_formatters_detail = {
         Prompt.version: lambda m, a: f"v{m.version}",
-        Prompt.is_default: lambda m, a: "да" if m.is_default else "нет",
+        Prompt.is_default: lambda m, a: "yes" if m.is_default else "no",
         Prompt.created_at: lambda m, a: _dt(m.created_at),
         Prompt.text: lambda m, a: Markup(
             f'<pre style="white-space: pre-wrap">{escape(m.text)}</pre>'
@@ -60,8 +60,8 @@ class PromptAdmin(ModelView, model=Prompt):
 
     @action(
         name="make-default",
-        label="Сделать основной",
-        confirmation_message="Сделать версию основной? Следующие запросы будут описывать картинки ею.",
+        label="Make main",
+        confirmation_message="Make this version the main one? The next requests will describe images with it.",
     )
     async def make_default(self, request: Request):
         pks = [int(p) for p in request.query_params.get("pks", "").split(",") if p.isdigit()]
@@ -71,9 +71,9 @@ class PromptAdmin(ModelView, model=Prompt):
 
 
 class NewPromptView(BaseView):
-    name = "Новая версия"
+    name = "New version"
     icon = "fa-solid fa-plus"
-    category = "Промпты"
+    category = "Prompts"
 
     @expose("/prompts/new", methods=["GET", "POST"])
     async def new(self, request: Request):

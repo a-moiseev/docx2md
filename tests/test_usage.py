@@ -54,7 +54,7 @@ def test_by_client_model(seeded):
     assert rows[("n8n", "claude-haiku-5-5")].input_tokens == 4000
     assert rows[("n8n", "claude-haiku-5-5")].requests == 2
     assert rows[("analyst", "gpt-6-luna")].images == 1
-    assert rows[("n8n", "без LLM")].errors == 1
+    assert rows[("n8n", "no LLM")].errors == 1
 
 
 def test_by_day(seeded):
@@ -78,7 +78,7 @@ def test_prices(seeded, monkeypatch):
     r = usage_report(30, NOW)
     rows = {x.key: x for x in r.by_client_model}
     assert rows[("n8n", "claude-haiku-5-5")].cost == pytest.approx((4000 * 1 + 400 * 5) / 1e6)
-    assert rows[("n8n", "без LLM")].cost is None
+    assert rows[("n8n", "no LLM")].cost is None
     assert r.total.cost == pytest.approx(0.006 + (500 * 0.1 + 50 * 0.5) / 1e6)
     days = {x.key[0]: x for x in r.by_day}
     assert days["2026-11-18"].cost == pytest.approx((3000 + 300 * 5) / 1e6)
@@ -93,7 +93,7 @@ def test_page(seeded):
     c = logged_in()
     r = c.get("/admin/usage?days=90")
     assert r.status_code == 200
-    assert "По клиентам и моделям" in r.text and "gpt-6-luna" in r.text and "LLM_PRICES" in r.text
+    assert "By client and model" in r.text and "gpt-6-luna" in r.text and "LLM_PRICES" in r.text
     assert c.get("/admin/usage?days=abc").status_code == 200  # garbage → 30 days
 
 
