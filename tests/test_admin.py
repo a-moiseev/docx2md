@@ -47,7 +47,7 @@ def test_requires_login_not_bearer():
     c = TestClient(app, follow_redirects=False)
     r = c.get("/admin/conversion/list")
     assert r.status_code in (302, 303) and "/admin/login" in r.headers["location"]
-    # Bearer-токен API не даёт доступа к админке
+    # an API Bearer token gives no access to the admin panel
     r = c.get("/admin/conversion/list", headers={"Authorization": f"Bearer {TOKEN}"})
     assert r.status_code in (302, 303)
 

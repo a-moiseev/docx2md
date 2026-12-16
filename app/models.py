@@ -11,7 +11,7 @@ def now() -> datetime:
 
 
 class Conversion(Base):
-    """Журнал запросов к /v1/convert. Только метаданные — текста ТЗ здесь нет (NDA)."""
+    """Journal of /v1/convert requests. Metadata only: no document text is stored."""
 
     __tablename__ = "conversion"
 
@@ -43,14 +43,16 @@ class Conversion(Base):
 
 
 class ApiToken(Base):
-    """Токен API, выданный в админке. Хранится только sha256 — сам токен показывается один раз."""
+    """API token issued in the admin panel. Only sha256 is stored; the token is shown once."""
 
     __tablename__ = "api_token"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(64), unique=True)  # клиент: n8n, analyst…
+    name: Mapped[str] = mapped_column(String(64), unique=True)  # client: n8n, analyst…
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    prefix: Mapped[str] = mapped_column(String(16))  # первые символы — узнать токен в списке
+    prefix: Mapped[str] = mapped_column(
+        String(16)
+    )  # leading characters, to recognize the token in the list
     comment: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     created_by: Mapped[str | None] = mapped_column(String(64))
@@ -66,8 +68,8 @@ class ApiToken(Base):
 
 
 class Prompt(Base):
-    """Версия промпта. Текст не меняется после создания: новая формулировка — новая версия,
-    иначе результаты экспериментов не сравнить по prompt_version."""
+    """Prompt version. The text never changes after creation: new wording means a new version,
+    otherwise experiment results could not be compared by prompt_version."""
 
     __tablename__ = "prompt"
     __table_args__ = (UniqueConstraint("name", "version"),)

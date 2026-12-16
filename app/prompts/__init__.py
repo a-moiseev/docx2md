@@ -1,7 +1,7 @@
-"""Промпты: версии в БД (правятся в админке), исходная v1 — файлом <имя>.v1.md.
+"""Prompts: versions live in the DB (edited in the admin panel), the initial v1 is <name>.v1.md.
 
-Версия входит в ответ API и журнал, чтобы результаты экспериментов можно было сравнивать.
-Текст версии не меняется: новая формулировка — новая версия. Основная версия — is_default.
+The version is part of the API response and the journal, so experiment results can be compared.
+A version's text never changes: new wording means a new version. The main one is is_default.
 """
 
 import logging
@@ -13,14 +13,14 @@ from sqlalchemy import func, select, update
 
 DIR = Path(__file__).parent
 DESCRIBE_IMAGE = "describe_image"
-DESCRIBE_IMAGE_VERSION = "v1"  # файловая версия — исходная и запасная
+DESCRIBE_IMAGE_VERSION = "v1"  # the file version: initial and fallback
 
 log = logging.getLogger("docx2md")
 
 
 @dataclass(frozen=True)
 class ActivePrompt:
-    label: str  # describe_image.v2 — в ответ и журнал
+    label: str  # describe_image.v2, for the response and the journal
     text: str
 
 
@@ -30,7 +30,7 @@ def load_prompt(name: str = DESCRIBE_IMAGE, version: str = DESCRIBE_IMAGE_VERSIO
 
 
 def seed() -> None:
-    """Пустая таблица — кладём файловую v1 и делаем её основной (после миграций при старте)."""
+    """Empty table: insert the file v1 and make it the main one (after migrations at startup)."""
     from app import db
     from app.models import Prompt
 
@@ -51,7 +51,7 @@ def seed() -> None:
 
 
 def active_prompt(name: str = DESCRIBE_IMAGE) -> ActivePrompt:
-    """Основная версия из БД; БД недоступна или пуста — файловая v1 (описания не ломаем)."""
+    """Main version from the DB; if the DB is unavailable or empty, the file v1 (keeps working)."""
     from app import db
     from app.models import Prompt
 
@@ -70,7 +70,7 @@ def active_prompt(name: str = DESCRIBE_IMAGE) -> ActivePrompt:
 
 
 def create_version(text: str, comment: str | None, by: str | None, name: str = DESCRIBE_IMAGE):
-    """Новая версия = последняя + 1. Основной не становится — это отдельное действие."""
+    """New version = latest + 1. It does not become the main one: that is a separate action."""
     from app import db
     from app.models import Prompt
 

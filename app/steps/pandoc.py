@@ -1,4 +1,4 @@
-"""docx → GitHub Flavored Markdown через pandoc."""
+"""docx → GitHub Flavored Markdown via pandoc."""
 
 import asyncio
 from asyncio.subprocess import PIPE
@@ -10,11 +10,11 @@ from app.limits import shared_semaphore
 FILTERS = Path(__file__).parent.parent / "filters"
 
 PANDOC_ARGS = [
-    "--sandbox",  # недоверенный вход: без сети и чтения посторонних файлов
+    "--sandbox",  # untrusted input: no network, no reading of other files
     "--from=docx",
     "--to=gfm",
-    "--track-changes=all",  # правки и комментарии рецензентов
-    "--wrap=none",  # не переносить строки, агенту не нужно
+    "--track-changes=all",  # tracked changes and reviewer comments
+    "--wrap=none",  # no line wrapping, the agent does not need it
     f"--lua-filter={FILTERS / 'comments.lua'}",
 ]
 
@@ -30,15 +30,15 @@ class PandocTimeout(PandocError):
 async def docx_to_markdown(
     src: Path, cwd: Path, timeout: float, media_dir: str = ".", shift_headings: int = 0
 ) -> tuple[str, list[str]]:
-    """Возвращает markdown и предупреждения pandoc.
+    """Returns markdown and pandoc warnings.
 
-    Картинки складываются в cwd/media_dir/media, ссылки в md — относительно cwd.
-    shift_headings сдвигает уровни заголовков (для вложенных документов).
+    Images are extracted to cwd/media_dir/media, md links are relative to cwd.
+    shift_headings shifts heading levels (for embedded documents).
     """
     args = [*PANDOC_ARGS, f"--extract-media={media_dir}"]
     if shift_headings:
         args.append(f"--shift-heading-level-by={shift_headings}")
-    rts = ["+RTS", f"-M{settings.PANDOC_MAX_MEM}", "-RTS"]  # лимит памяти рантайма Haskell
+    rts = ["+RTS", f"-M{settings.PANDOC_MAX_MEM}", "-RTS"]  # Haskell runtime memory limit
     async with shared_semaphore("pandoc", settings.PANDOC_CONCURRENCY):
         proc = await asyncio.create_subprocess_exec(
             "pandoc", *rts, *args, str(src), cwd=cwd, stdout=PIPE, stderr=PIPE

@@ -9,7 +9,7 @@ from tests.conftest import TOKEN
 
 def call(token=None, header=None):
     headers = {"Authorization": header or f"Bearer {token}"} if (token or header) else {}
-    # пустой multipart: с токеном дойдёт до валидации (422), без — отсечётся раньше
+    # empty multipart: with a token it reaches validation (422), without one it is cut off earlier
     return TestClient(app).post("/v1/convert", headers=headers)
 
 
@@ -25,16 +25,16 @@ def test_bad_header(header):
 
 
 def test_valid_token():
-    assert call(TOKEN).status_code == 422  # прошли авторизацию, нет файла
-    assert call(header=f"bearer {TOKEN}").status_code == 422  # схема без учёта регистра
+    assert call(TOKEN).status_code == 422  # authorized, no file
+    assert call(header=f"bearer {TOKEN}").status_code == 422  # the scheme is case-insensitive
 
 
 def test_rejected_before_body_read():
-    """Без токена тело не читается: огромная загрузка отклоняется сразу."""
+    """Without a token the body is not read: a huge upload is rejected at once."""
 
     def body():
         yield b"x" * 1024
-        raise AssertionError("тело читать не должны")
+        raise AssertionError("the body must not be read")
 
     r = TestClient(app).post(
         "/v1/convert", content=body(), headers={"Content-Type": "multipart/form-data; boundary=b"}
@@ -45,11 +45,11 @@ def test_rejected_before_body_read():
 def test_health_and_unknown_paths():
     c = TestClient(app)
     assert c.get("/health").status_code == 200
-    assert c.get("/docs").status_code == 401  # не в списке открытых
+    assert c.get("/docs").status_code == 401  # not in the public list
     assert (
         TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"}).get("/docs").status_code
         == 404
-    )  # /docs выключены по умолчанию
+    )  # /docs are off by default
 
 
 def test_revoked_token():

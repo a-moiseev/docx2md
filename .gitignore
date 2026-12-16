@@ -11,21 +11,21 @@ htmlcov/
 dist/
 build/
 
-# Секреты и локальные настройки
+# Secrets and local settings
 .env
 .env.*
 !.env.example
 secrets/
 tokens.json
 
-# Данные и рабочие файлы
+# Data and work files
 *.sqlite
 *.db
 tmp/
 media/
 out/
 
-# Реальные ТЗ клиентов не коммитим
+# Real client documents are never committed
 samples/
 
 # IDE / OS

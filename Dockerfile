@@ -3,7 +3,7 @@ FROM python:3.12-slim
 ARG PANDOC_VERSION=3.14
 ARG TARGETARCH
 
-# pandoc из релиза GitHub: в Debian слишком старая версия
+# pandoc from a GitHub release: the Debian package is too old
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && curl -fsSL -o /tmp/pandoc.deb \
@@ -19,7 +19,7 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 \
     UV_PROJECT_ENVIRONMENT=/python/venv
 
-# виртуальное окружение; зависимости отдельным слоем, чтобы правка кода не пересобирала их
+# virtualenv; dependencies in a separate layer so code changes do not rebuild them
 COPY pyproject.toml uv.lock ./
 RUN uv venv /python/venv \
     && uv sync --frozen --no-dev --no-install-project
@@ -27,7 +27,7 @@ RUN uv venv /python/venv \
 COPY app ./app
 COPY entrypoint.sh /entrypoint.sh
 
-# /data — для sqlite (в кластере сюда монтируется PVC или задаётся Postgres в DATABASE_URL)
+# /data is for sqlite (in a cluster: mount a PVC here or set Postgres in DATABASE_URL)
 RUN useradd --create-home --uid 1000 app && mkdir /data && chown app:app /data
 USER app
 

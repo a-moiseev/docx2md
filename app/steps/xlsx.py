@@ -1,4 +1,4 @@
-"""xlsx → markdown-таблицы, по одной на лист."""
+"""xlsx → markdown tables, one per sheet."""
 
 import io
 

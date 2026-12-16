@@ -1,4 +1,4 @@
-"""Описание картинок: подготовка (формат, размер), отсев, дубли, параллельные вызовы LLM."""
+"""Image descriptions: preparation (format, size), filtering, duplicates, parallel LLM calls."""
 
 import asyncio
 import hashlib
@@ -16,12 +16,12 @@ from app.limits import shared_semaphore
 from app.llm.base import DescribeError, Describer
 from app.steps.images import PREFIX_RE, ImageRef
 
-# форматы, которые принимают и Anthropic, и OpenAI
+# formats accepted by both Anthropic and OpenAI
 NATIVE = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}
 
 
 class Skip(Exception):
-    """Картинку не описываем; текст — причина для warnings."""
+    """The image is not described; the text is the reason, for warnings."""
 
 
 @dataclass
@@ -35,8 +35,8 @@ class Prepared:
 class ImageResult:
     ref: ImageRef
     description: str | None = None
-    skipped: str | None = None  # причина, если не описана
-    duplicate_of: int | None = None  # номер рисунка с тем же содержимым
+    skipped: str | None = None  # reason, if not described
+    duplicate_of: int | None = None  # number of the figure with the same content
 
 
 @dataclass
@@ -61,7 +61,7 @@ def resolve(src: str, workdir: Path) -> Path:
 def prepare(raw: bytes) -> Prepared:
     sha = hashlib.sha256(raw).hexdigest()
     try:
-        img: Image.Image = Image.open(io.BytesIO(raw))  # читает только заголовок
+        img: Image.Image = Image.open(io.BytesIO(raw))  # reads the header only
         w, h = img.size
         if w * h > settings.IMAGE_MAX_PIXELS:
             raise Skip(f"слишком большая по пикселям ({w}×{h}), не открываем")
@@ -84,7 +84,7 @@ def prepare(raw: bytes) -> Prepared:
 
     if too_big:
         img.thumbnail((settings.IMAGE_MAX_SIDE, settings.IMAGE_MAX_SIDE), Image.Resampling.LANCZOS)
-    out_fmt = "JPEG" if fmt == "JPEG" else "PNG"  # анимацию, BMP, TIFF и т. п. — в PNG
+    out_fmt = "JPEG" if fmt == "JPEG" else "PNG"  # animations, BMP, TIFF, etc. become PNG
     if out_fmt == "PNG" and img.mode not in ("RGB", "RGBA", "L", "LA", "P"):
         img = img.convert("RGBA")
     buf = io.BytesIO()
@@ -157,7 +157,7 @@ def _marker(res: ImageResult, first: bool) -> str:
 
 
 def _const(text: str) -> Callable[[re.Match[str]], str]:
-    """Замена для re.sub как есть, без разбора \\1 и \\g<...>."""
+    """A literal re.sub replacement, without expanding \\1 and \\g<...>."""
     return lambda _: text
 
 
@@ -169,10 +169,10 @@ def _block(res: ImageResult, prefix: str) -> list[str]:
 
 
 def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
-    """Теги картинок -> маркеры [🖼 Рисунок N]; описания — цитатой сразу под строкой
-    с картинкой, а для картинок в таблицах и HTML — разделом в конце."""
+    """Image tags -> [🖼 Рисунок N] markers; descriptions go as a quote right below the line
+    with the image, or to a section at the end for images in tables and HTML."""
     lines = markdown.split("\n")
-    after: dict[int, list[str]] = {}  # номер строки -> блоки, которые вставить после неё
+    after: dict[int, list[str]] = {}  # line number -> blocks to insert after it
     appendix: list[str] = []
 
     for res in results:
@@ -185,13 +185,13 @@ def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
             lines[i] = tag_re.sub(_const(_marker(res, first)), lines[i])
             if not (first and res.description):
                 continue
-            m = PREFIX_RE.match(lines[i])  # совпадает всегда, хотя бы пустой строкой
+            m = PREFIX_RE.match(lines[i])  # always matches, at least the empty string
             prefix = m.group(0) if m else ""
             body = lines[i][len(prefix) :]
-            if body.startswith(("|", "<")):  # таблица или HTML-блок
+            if body.startswith(("|", "<")):  # a table or an HTML block
                 appendix += ["", *_block(res, "")]
                 continue
-            if m := LIST_RE.match(body):  # продолжение пункта списка — с отступом
+            if m := LIST_RE.match(body):  # continuation of a list item: indented
                 prefix += " " * len(m.group(0))
             after.setdefault(i, []).extend([prefix.rstrip(), *_block(res, prefix), prefix.rstrip()])
 
@@ -200,7 +200,7 @@ def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
         out.append(line)
         block = after.get(i, [])
         if block and i + 1 < len(lines) and lines[i + 1].strip() == block[-1].strip():
-            block = block[:-1]  # следующая строка и так пустая — без двойного отступа
+            block = block[:-1]  # the next line is already blank: avoid a double gap
         out.extend(block)
     md = "\n".join(out)
     if appendix:

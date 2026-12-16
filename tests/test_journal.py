@@ -22,7 +22,7 @@ def test_success_logged_without_content(client, make_docx):
     assert row.duration_ms >= 0 and row.convert_ms >= 0 and row.md_chars > 0
     assert row.describe_images is False and row.model is None
     values = " ".join(str(getattr(row, c.name)) for c in Conversion.__table__.columns)
-    assert "Секретный" not in values  # текст документа в БД не попадает
+    assert "Секретный" not in values  # document text never reaches the DB
 
 
 @requires_pandoc

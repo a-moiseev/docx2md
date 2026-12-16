@@ -32,17 +32,17 @@ def test_find_images_and_context():
         (3, "embed1/media/c.png"),
     ]
     a, b, c = imgs
-    assert a.lines == [8, 20]  # одна картинка в двух местах
+    assert a.lines == [8, 20]  # one image in two places
     assert a.context.heading == "1.6. Обновление рендера сцены"
     assert a.context.before == ["Первый абзац раздела.", "СЕЙЧАС:"]
-    assert a.context.caption == "Рисунок 3 — рендер до"  # автоматический alt Word отброшен
+    assert a.context.caption == "Рисунок 3 — рендер до"  # Word's automatic alt is dropped
     assert a.context.after == ["БУДЕТ:"]
 
     assert b.context.before == ["Рисунок 3 — рендер до", "БУДЕТ:"]
     assert b.context.after == ["Дальше текст."]
 
-    assert c.context.caption == "макет"  # осмысленный alt идёт в подпись
-    assert c.context.before == ["Дальше текст.", "AS IS | TO BE"]  # без разделителя таблицы
+    assert c.context.caption == "макет"  # a meaningful alt becomes the caption
+    assert c.context.before == ["Дальше текст.", "AS IS | TO BE"]  # no table separator
 
 
 def test_as_prompt():

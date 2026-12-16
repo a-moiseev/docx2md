@@ -1,4 +1,4 @@
-"""Общий интерфейс описания картинок. Провайдер — один класс с методом describe."""
+"""Common image description interface. A provider is one class with a describe method."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -13,11 +13,11 @@ class Description:
 
 
 class DescribeError(Exception):
-    """Картинку не удалось описать (ошибка API, отказ модели). Документ при этом не падает."""
+    """The image could not be described (API error, model refusal). The document still converts."""
 
 
 class ProviderNotConfigured(Exception):
-    """Нет ключа или провайдер неизвестен."""
+    """No API key, or the provider is unknown."""
 
 
 class Describer(Protocol):

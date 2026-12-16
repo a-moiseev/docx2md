@@ -1,7 +1,7 @@
-"""Вход в админку: логины и хеши паролей из admin.json (Kubernetes Secret).
+"""Admin login: usernames and password hashes from admin.json (a Kubernetes Secret).
 
-Формат хеша как в Django: pbkdf2_sha256$<итерации>$<соль>$<base64>.
-Хеш делается командой: python -m app.admin.passwd
+Hash format as in Django: pbkdf2_sha256$<iterations>$<salt>$<base64>.
+Make a hash with: python -m app.admin.passwd
 """
 
 import asyncio
@@ -38,7 +38,7 @@ def check_password(password: str, encoded: str) -> bool:
 
 
 def read_config() -> dict:
-    """Читаем при каждом входе: новый админ или отозванный — без рестарта."""
+    """Read on every login: added or removed admins take effect without a restart."""
     try:
         with open(settings.ADMIN_FILE, encoding="utf-8") as f:
             data = json.load(f)
@@ -49,7 +49,7 @@ def read_config() -> dict:
 
 
 def secret_key() -> str:
-    """Ключ подписи cookie сессии. Нет в файле — случайный: сессии сбросятся при рестарте."""
+    """Session cookie signing key. If missing from the file, a random one: sessions reset on restart."""
     key = read_config().get("secret_key")
     if isinstance(key, str) and len(key) >= 32:
         return key
@@ -63,14 +63,14 @@ class AdminAuth(AuthenticationBackend):
         login, password = str(form.get("username", "")), str(form.get("password", ""))
         users = read_config().get("users") or {}
         encoded = users.get(login) if isinstance(users, dict) else None
-        # хеш считаем и для несуществующего логина — по времени не отличить
+        # hash even for an unknown login, so timing does not tell them apart
         ok = check_password(password, encoded or hash_password("x", "x" * 32))
         if ok and encoded:
             request.session.update({"admin": login})
             log.info("админка: вход %s", login)
             return True
         log.warning("админка: неудачный вход %r", login[:64])
-        await asyncio.sleep(1)  # перебор паролей — не быстрее раза в секунду на запрос
+        await asyncio.sleep(1)  # brute force: at most one attempt per second per request
         return False
 
     async def logout(self, request: Request) -> bool:
@@ -80,4 +80,6 @@ class AdminAuth(AuthenticationBackend):
     async def authenticate(self, request: Request) -> bool:
         login = request.session.get("admin")
         users = read_config().get("users") or {}
-        return bool(login) and isinstance(users, dict) and login in users  # удалён — выходит
+        return (
+            bool(login) and isinstance(users, dict) and login in users
+        )  # a removed admin is logged out

@@ -1,4 +1,4 @@
-"""БД: журнал, токены, промпты. URL — DATABASE_URL (sqlite локально, Postgres в кластере)."""
+"""DB: journal, tokens, prompts. URL from DATABASE_URL (sqlite locally, Postgres in a cluster)."""
 
 from functools import cache
 from pathlib import Path
@@ -24,7 +24,7 @@ def _engine(url: str) -> Engine:
         @event.listens_for(engine, "connect")
         def _pragmas(conn, _):
             cur = conn.cursor()
-            cur.execute("PRAGMA journal_mode=WAL")  # чтение админки не блокирует запись журнала
+            cur.execute("PRAGMA journal_mode=WAL")  # admin reads do not block journal writes
             cur.execute("PRAGMA busy_timeout=5000")
             cur.close()
 
@@ -37,9 +37,9 @@ def engine() -> Engine:
 
 
 class LazySession(Session):
-    """Сессия, которая берёт движок по текущему DATABASE_URL в момент создания.
+    """A session that picks the engine for the current DATABASE_URL when created.
 
-    Нужна админке: sqladmin получает фабрику сессий при старте, а тесты меняют БД на лету.
+    Needed by the admin: sqladmin gets the session factory at startup, tests swap the DB on the fly.
     """
 
     def __init__(self, **kw):
@@ -55,7 +55,7 @@ def session() -> Session:
 
 
 def upgrade() -> None:
-    """Миграции до последней версии (alembic upgrade head) без alembic.ini."""
+    """Migrate to the latest revision (alembic upgrade head) without alembic.ini."""
     from alembic import command
     from alembic.config import Config
 
@@ -66,8 +66,8 @@ def upgrade() -> None:
 
     from app.prompts import seed
 
-    seed()  # первая версия промпта из файла, если в БД пусто
+    seed()  # the first prompt version from a file if the DB is empty
 
 
-if __name__ == "__main__":  # python -m app.db — из entrypoint.sh
+if __name__ == "__main__":  # python -m app.db, from entrypoint.sh
     upgrade()

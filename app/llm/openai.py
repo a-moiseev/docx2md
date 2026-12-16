@@ -44,7 +44,7 @@ class OpenAIDescriber:
             if reason == "content_filter" or not text:
                 raise DescribeError(f"openai: ответ не получен ({reason})")
             text += "\n\n[описание обрезано по лимиту длины]"
-        usage = resp.usage  # может не прийти — тогда токены не считаем
+        usage = resp.usage  # may be missing: then tokens are not counted
         return Description(
             text,
             resp.model,

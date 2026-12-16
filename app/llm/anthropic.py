@@ -6,8 +6,8 @@ from anthropic.types import MessageParam
 
 from app.llm.base import DescribeError, Description
 
-MAX_TOKENS = 8000  # таблица на 30 строк в описании — несколько тысяч токенов
-# prepare() отдаёт только эти форматы
+MAX_TOKENS = 8000  # a 30-row table in a description takes a few thousand tokens
+# prepare() only produces these formats
 MediaType = Literal["image/jpeg", "image/png", "image/gif", "image/webp"]
 
 
@@ -41,12 +41,12 @@ class AnthropicDescriber:
             resp = await self.client.messages.create(
                 model=model,
                 max_tokens=MAX_TOKENS,
-                # распознавание и описание — не задача на рассуждение
+                # recognition and description need no reasoning
                 output_config={"effort": "low"},
                 system=prompt,
                 messages=messages,
             )
-        except anthropic.APIError as e:  # сеть, 4xx/5xx после встроенных ретраев SDK
+        except anthropic.APIError as e:  # network, 4xx/5xx after the SDK's built-in retries
             raise DescribeError(f"anthropic: {e}") from e
 
         if resp.stop_reason == "refusal":

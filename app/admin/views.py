@@ -13,7 +13,7 @@ class ConversionAdmin(ModelView, model=Conversion):
     name = "Запрос"
     name_plural = "Журнал запросов"
     icon = "fa-solid fa-list"
-    can_create = can_edit = can_delete = False  # журнал только читается
+    can_create = can_edit = can_delete = False  # the journal is read-only
     page_size = 50
     column_default_sort = ("created_at", True)
     column_list = [

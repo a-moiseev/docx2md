@@ -38,14 +38,14 @@ def results():
 def test_render():
     out = render_descriptions(MD, results())
     assert "<img" not in out
-    # в цитате: блок вложенной цитатой сразу под картинкой
+    # in a quote: a nested quote block right below the image
     assert (
         "> [🖼 Рисунок 1]\n>\n> > **🖼 Рисунок 1**\n> >\n> > **Тип:** А\n> >\n> > строка 2\n>\n"
         in out
     )
-    # в списке: с отступом пункта
+    # in a list: with the item's indentation
     assert "- пункт списка [🖼 Рисунок 2]\n\n  > **🖼 Рисунок 2**\n  >\n  > Б\n" in out
-    # в таблице: маркеры, описание — в разделе в конце
+    # in a table: markers, descriptions in a section at the end
     assert "| [🖼 Рисунок 3] | [🖼 Рисунок 1 — описание выше] |" in out
     assert out.index(APPENDIX) < out.index("> **🖼 Рисунок 3**\n>\n> В")
     assert "[🖼 Рисунок 4 — то же, что Рисунок 1]" in out

@@ -1,9 +1,9 @@
-"""Логи: JSON по ECS (Elastic Common Schema) для Kibana или читаемый текст локально.
+"""Logs: ECS (Elastic Common Schema) JSON for Kibana, or readable text locally.
 
-Одна запись — одна строка в stdout. Свои поля — в `docx2md.*`, чтобы не конфликтовать с ECS
-(client, file там — объекты). Дополнительные поля передаются так:
+One record is one line on stdout. Own fields go under `docx2md.*` so they do not clash with ECS
+(where client and file are objects). Extra fields are passed like this:
     log.info("...", extra={"ecs": {"http": {...}}, "fields": {"images": 3}})
-Токены, содержимое документов и тексты описаний в лог не пишем.
+Tokens, document content and image descriptions are never logged.
 """
 
 import contextvars
@@ -22,7 +22,7 @@ _base_factory = logging.getLogRecordFactory()
 
 
 def _record_factory(*args, **kwargs) -> logging.LogRecord:
-    """request_id кладём в запись при создании: форматировать её могут уже вне запроса."""
+    """request_id is set when the record is created: it may be formatted outside the request."""
     record = _base_factory(*args, **kwargs)
     record.request_id = request_id.get()
     return record
@@ -68,7 +68,7 @@ class JsonFormatter(logging.Formatter):
 
 
 class TextFormatter(logging.Formatter):
-    """Для локальной разработки: время, уровень, сообщение, поля одной строкой."""
+    """For local development: time, level, message and fields on one line."""
 
     def format(self, record: logging.LogRecord) -> str:
         line = f"{self.formatTime(record, '%H:%M:%S')} {record.levelname:<7} {record.getMessage()}"
@@ -86,10 +86,10 @@ class TextFormatter(logging.Formatter):
 
 
 def setup_logging() -> None:
-    """Корневой логгер в stdout в нужном формате; логи uvicorn — туда же.
+    """Root logger to stdout in the configured format; uvicorn logs go there too.
 
-    Вызывается при импорте app.api: uvicorn настраивает логи раньше, мы их перекрываем.
-    Access-лог uvicorn выключен — на каждый запрос пишем свою итоговую запись.
+    Called on import of app.api: uvicorn configures logging earlier, and we override it.
+    The uvicorn access log is off: each request gets our own summary record instead.
     """
     fmt = JsonFormatter if settings.LOG_FORMAT == "json" else TextFormatter
     logging.config.dictConfig(
@@ -109,7 +109,7 @@ def setup_logging() -> None:
                 "uvicorn": {"handlers": [], "propagate": True},
                 "uvicorn.error": {"handlers": [], "propagate": True},
                 "uvicorn.access": {"handlers": [], "propagate": False, "level": "WARNING"},
-                # SDK LLM пишут каждый HTTP-запрос
+                # LLM SDKs log every HTTP request
                 "httpx": {"level": "WARNING"},
                 "httpx2": {"level": "WARNING"},
                 "anthropic": {"level": "WARNING"},

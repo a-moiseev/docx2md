@@ -1,4 +1,4 @@
-"""Журнал запросов в БД — для админки. Ошибка БД не должна ронять конвертацию."""
+"""Request journal in the DB, for the admin panel. A DB error must not fail the conversion."""
 
 import logging
 

@@ -1,4 +1,4 @@
-"""Конвейер docx → markdown: шаги до pandoc, pandoc, шаги после."""
+"""docx → markdown pipeline: steps before pandoc, pandoc, steps after."""
 
 from dataclasses import asdict
 from pathlib import Path
@@ -22,9 +22,9 @@ MAX_EMBED_DEPTH = 2
 async def convert_docx(
     raw: Path, root: Path, rel: str = ".", depth: int = 0
 ) -> tuple[str, list[str]]:
-    """raw — исходный docx; root — рабочая папка запроса; rel — папка этого документа в root.
+    """raw is the source docx; root is the request workdir; rel is this document's dir in root.
 
-    Ошибки основного документа пробрасываются, ошибки вложений становятся предупреждениями.
+    Errors in the main document are raised, errors in embedded documents become warnings.
     """
     check_zip(raw)
     workdir = root / rel
@@ -59,7 +59,7 @@ async def convert_docx(
                 content, w = xlsx_to_markdown(e.data)
             else:
                 w = [f"формат {ext or e.name} не поддерживается"]
-        except Exception as exc:  # noqa: BLE001 — вложение не должно ронять весь документ
+        except Exception as exc:  # noqa: BLE001 — an embedded file must not fail the whole document
             w = [f"не удалось сконвертировать: {exc}"]
         warnings += [f"вложение {e.index} ({e.name}): {x}" for x in w]
         parts.append((e, content))
@@ -70,7 +70,7 @@ async def convert_docx(
 async def describe_markdown(
     markdown: str, root: Path, describer: Describer, model: str, prompt: ActivePrompt
 ) -> tuple[str, list[ImageInfo], UsageInfo, list[str]]:
-    """Описывает картинки итогового md и вставляет описания. Картинки лежат в root."""
+    """Describes the images of the final md and inserts the descriptions. Images are in root."""
     refs = find_images(markdown)
     results, usage = await describe_images(refs, root, describer, model, prompt.text)
     images = [

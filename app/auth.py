@@ -1,4 +1,4 @@
-"""Bearer-токены: выдаются в админке, в БД хранится только sha256. Отозванный не работает сразу."""
+"""Bearer tokens: issued in the admin panel, only sha256 is stored. Revocation is immediate."""
 
 import hashlib
 import logging
@@ -14,11 +14,13 @@ from app.models import ApiToken
 log = logging.getLogger("docx2md")
 
 TOKEN_PREFIX = "d2m_"
-LAST_USED_EVERY = timedelta(minutes=1)  # last_used_at обновляем не чаще — меньше записей в БД
+LAST_USED_EVERY = timedelta(
+    minutes=1
+)  # last_used_at is updated at most this often: fewer DB writes
 
 
 def require_token(request: Request) -> str:
-    """Проверяет Authorization: Bearer <токен>, возвращает имя клиента."""
+    """Checks Authorization: Bearer <token>, returns the client name."""
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     unauthorized = HTTPException(
         401, "Нужен заголовок Authorization: Bearer <токен>", {"WWW-Authenticate": "Bearer"}
@@ -28,10 +30,10 @@ def require_token(request: Request) -> str:
     token = token.strip()
     try:
         name = check_db_token(token)
-    except Exception:  # БД недоступна — не пускаем, но и не 500 с трейсом клиенту
+    except Exception:  # DB unavailable: deny access, but without a 500 and a traceback
         log.exception("auth: БД недоступна")
         raise HTTPException(503, "Авторизация временно недоступна")
-    if name is None:  # в лог попадёт итоговой записью запроса с IP
+    if name is None:  # logged in the request summary record together with the IP
         raise unauthorized
     request.state.client_name = name
     return name
@@ -46,7 +48,7 @@ def token_hash(token: str) -> str:
 
 
 def check_db_token(token: str) -> str | None:
-    """Имя клиента по токену из БД. Ищем по sha256 — сравнивать посимвольно нечего."""
+    """Client name for a token. Looked up by sha256, so there is nothing to compare char by char."""
     if not token.startswith(TOKEN_PREFIX):
         return None
     now = datetime.now(UTC)
@@ -55,7 +57,7 @@ def check_db_token(token: str) -> str | None:
         if row is None or row.revoked_at is not None:
             return None
         last = row.last_used_at
-        if last is not None and last.tzinfo is None:  # sqlite отдаёт без пояса
+        if last is not None and last.tzinfo is None:  # sqlite returns naive datetimes
             last = last.replace(tzinfo=UTC)
         if last is None or now - last > LAST_USED_EVERY:
             s.execute(update(ApiToken).where(ApiToken.id == row.id).values(last_used_at=now))

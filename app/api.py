@@ -31,30 +31,30 @@ docs: dict[str, Any] = (
     {} if settings.ENABLE_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 )
 app = FastAPI(title="docx2md", version="0.1.0", **docs)
-setup_admin(app)  # /admin — свой вход по логину и паролю, Bearer-токен не нужен
+setup_admin(app)  # /admin has its own login and password, no Bearer token
 
-ZIP_MAGIC = b"PK\x03\x04"  # docx — это zip-архив
+ZIP_MAGIC = b"PK\x03\x04"  # a docx is a zip archive
 PUBLIC = {"/health"} | ({"/docs", "/redoc", "/openapi.json"} if settings.ENABLE_DOCS else set())
-JOURNAL = {"/v1/convert"}  # что пишем в журнал БД (только запросы с действующим токеном)
-QUIET = {"/health"}  # пробы Kubernetes раз в несколько секунд — не логируем успешные
+JOURNAL = {"/v1/convert"}  # logged to the DB journal (only requests with a valid token)
+QUIET = {"/health"}  # Kubernetes probes every few seconds: successful ones are not logged
 REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 
 @app.middleware("http")
 async def access(request: Request, call_next):
-    """request_id → токен (до чтения тела) → обработчик → одна итоговая запись в лог."""
+    """request_id → token (before reading the body) → handler → one summary log record."""
     rid = request.headers.get("x-request-id", "")
     rid = rid if REQUEST_ID_RE.fullmatch(rid) else uuid.uuid4().hex
     token = request_id.set(rid)
-    request.state.fields = {}  # поля итоговой записи, заполняет обработчик
-    request.state.warnings = []  # предупреждения конвертации — только в журнал БД
+    request.state.fields = {}  # fields of the summary record, filled by the handler
+    request.state.warnings = []  # conversion warnings, for the DB journal only
     started = time.perf_counter()
     status = 500
     try:
         path = request.url.path
-        if path not in PUBLIC and not _is_admin(path):  # закрыто всё, что явно не открыто
+        if path not in PUBLIC and not _is_admin(path):  # closed unless explicitly public
             try:
-                # файл и БД — в отдельном потоке, чтобы не держать цикл событий
+                # DB access in a thread so the event loop is not blocked
                 request.state.fields["client"] = await asyncio.to_thread(require_token, request)
             except HTTPException as e:
                 request.state.fields["error"] = e.detail
@@ -96,7 +96,7 @@ def _log_request(request: Request, status: int, seconds: float) -> None:
                 },
                 "url": {"path": request.url.path},
                 "client": {"ip": request.client.host if request.client else None},
-                "event": {"duration": int(seconds * 1e9)},  # ECS: наносекунды
+                "event": {"duration": int(seconds * 1e9)},  # ECS: nanoseconds
             },
             "fields": request.state.fields,
         },
@@ -105,7 +105,7 @@ def _log_request(request: Request, status: int, seconds: float) -> None:
 
 @app.exception_handler(HTTPException)
 async def remember_error(request: Request, exc: HTTPException):
-    """Текст ошибки — в итоговую запись лога, ответ — как обычно."""
+    """Error text goes to the summary log record; the response is unchanged."""
     fields = getattr(request.state, "fields", None)
     if fields is not None:
         fields.setdefault("error", exc.detail)
@@ -160,7 +160,7 @@ async def convert(
         except PandocError as e:
             log.warning("pandoc: %s", e)
             raise HTTPException(422, "Не удалось сконвертировать документ (ошибка pandoc)")
-        except Exception:  # битый zip, нет word/document.xml и т. п.
+        except Exception:  # broken zip, no word/document.xml, etc.
             log.exception("docx не прочитан")
             raise HTTPException(422, "Не удалось прочитать docx: файл повреждён или это не Word")
         finally:

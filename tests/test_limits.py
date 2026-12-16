@@ -24,7 +24,7 @@ def bomb_docx(entry_mb: int) -> bytes:
 
 @requires_pandoc
 def test_zip_bomb_rejected(client):
-    r = post(client, bomb_docx(5), describe_images="false")  # 5 МБ нулей сжимаются в ~5 КБ
+    r = post(client, bomb_docx(5), describe_images="false")  # 5 MB of zeros compress to ~5 KB
     assert r.status_code == 413 and "сжатие" in r.json()["detail"]
 
 
@@ -47,7 +47,7 @@ def test_pixel_bomb_skipped(monkeypatch):
     Image.new("L", (1000, 1000)).save(buf, "PNG")
     try:
         prepare(buf.getvalue())
-        raise AssertionError("должна быть пропущена")
+        raise AssertionError("must be skipped")
     except Skip as e:
         assert "пикселям" in str(e)
 
@@ -68,4 +68,4 @@ def test_shared_semaphore_per_loop():
 
     a1, a2 = asyncio.run(get())
     b1, _ = asyncio.run(get())
-    assert a1 is a2 and a1 is not b1  # один на процесс, но свой на каждый event loop
+    assert a1 is a2 and a1 is not b1  # one per process, but a separate one per event loop

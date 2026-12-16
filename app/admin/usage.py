@@ -1,4 +1,4 @@
-"""Страница «Расход»: запросы, ошибки, картинки и токены LLM за период."""
+"""Usage page: requests, errors, images and LLM tokens for a period."""
 
 import asyncio
 import json
@@ -16,7 +16,7 @@ PERIODS = (1, 7, 30, 90)
 
 
 def prices() -> dict[str, tuple[float, float]]:
-    """LLM_PRICES='{"claude-haiku-5-5": [вход, выход], ...}' — $ за 1M токенов. Нет — без денег."""
+    """LLM_PRICES='{"claude-haiku-5-5": [input, output], ...}', $ per 1M tokens. Unset: no costs."""
     try:
         raw = json.loads(settings.LLM_PRICES or "{}")
         return {m: (float(p[0]), float(p[1])) for m, p in raw.items()}
@@ -91,7 +91,7 @@ def usage_report(days: int, now: datetime | None = None) -> Report:
                 .order_by(func.coalesce(func.sum(c.input_tokens), 0).desc(), func.count().desc())
             )
         ]
-        # стоимость по дням считаем по моделям, потом складываем
+        # daily cost is computed per model, then summed
         per_day_model = s.execute(
             select(
                 day,

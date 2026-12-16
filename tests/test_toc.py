@@ -33,7 +33,7 @@ def test_strip_sdt_block():
     )
     out, n = _strip(doc(p("До"), sdt, p("Раздел", "1")), set())
     assert n == 2
-    assert b"\xd0\x9e\xd0\xb3\xd0\xbb" not in out  # «Огл»
+    assert b"\xd0\x9e\xd0\xb3\xd0\xbb" not in out  # "Огл"
     assert "До".encode() in out and "Раздел".encode() in out
 
 
@@ -58,7 +58,7 @@ def test_other_sdt_kept():
 
 @requires_pandoc
 def test_pandoc_toc_removed(client, tmp_path):
-    """Оглавление, которое вставляет Word/pandoc (--toc), не попадает в md, заголовки — да."""
+    """A TOC inserted by Word/pandoc (--toc) does not reach the md; the headings do."""
     out = tmp_path / "toc.docx"
     md = "# Раздел один\n\nтекст\n\n# Раздел два\n\nещё\n"
     subprocess.run(

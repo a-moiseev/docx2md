@@ -53,7 +53,7 @@ def test_json_request_id_merged_with_http():
         )
     finally:
         request_id.reset(token)
-    doc = as_json(r)  # форматируем уже вне запроса
+    doc = as_json(r)  # formatted outside the request
     assert doc["http"]["request"] == {"id": "abc", "method": "POST"}
 
 
@@ -80,7 +80,7 @@ def test_request_id_echoed_or_generated():
         "n8n-exec-42"
     )
     bad = c.get("/health", headers={"X-Request-ID": "x\ny" * 10}).headers["x-request-id"]
-    assert len(bad) == 32 and "\n" not in bad  # мусор не принимаем — свой id
+    assert len(bad) == 32 and "\n" not in bad  # garbage is rejected: our own id
     assert len(c.get("/health").headers["x-request-id"]) == 32
 
 
@@ -115,7 +115,7 @@ def test_convert_summary(client, make_docx, caplog):
     f = doc["docx2md"]
     assert f["client"] == "test" and f["file"] == "tz.docx" and f["describe_images"] is False
     assert f["size_kb"] >= 0 and f["convert_ms"] >= 0 and f["md_chars"] > 0
-    assert "Раздел" not in json.dumps(doc, ensure_ascii=False)  # содержимое не логируем
+    assert "Раздел" not in json.dumps(doc, ensure_ascii=False)  # content is never logged
 
 
 @requires_pandoc

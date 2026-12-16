@@ -1,4 +1,4 @@
-"""Админка: версии промпта — список, новая версия (на основе основной), «сделать основной»."""
+"""Admin: prompt versions — list, new version (based on the main one), "make main"."""
 
 import asyncio
 
@@ -20,10 +20,10 @@ class PromptAdmin(ModelView, model=Prompt):
     name_plural = "Промпты"
     icon = "fa-solid fa-message"
     category = "Промпты"
-    can_create = False  # новая версия — на своей странице, с текстом основной для правки
-    can_delete = False  # на версию ссылается журнал — не удаляем
+    can_create = False  # new versions have their own page, prefilled with the main version's text
+    can_delete = False  # the journal refers to versions: never deleted
     can_export = False
-    form_columns = [Prompt.comment]  # текст версии не меняется
+    form_columns = [Prompt.comment]  # a version's text never changes
     column_list = [
         Prompt.name,
         Prompt.version,
@@ -65,7 +65,7 @@ class PromptAdmin(ModelView, model=Prompt):
     )
     async def make_default(self, request: Request):
         pks = [int(p) for p in request.query_params.get("pks", "").split(",") if p.isdigit()]
-        if len(pks) == 1:  # основная — ровно одна
+        if len(pks) == 1:  # exactly one main version
             await asyncio.to_thread(make_default, pks[0])
         return RedirectResponse(request.url_for("admin:list", identity=self.identity), 302)
 

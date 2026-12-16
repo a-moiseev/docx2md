@@ -1,8 +1,8 @@
-"""Регрессия на реальных ТЗ из samples/ (не в git: там данные клиентов).
-Только конвертация, без описания картинок (LLM).
+"""Regression on real specs from samples/ (not in git: client data).
+Conversion only, no image descriptions (LLM).
 
-Первый прогон пишет снимок <имя>.expected.md рядом с docx, следующие сравнивают с ним.
-Обновить снимки после осознанного изменения конвертации: UPDATE_SNAPSHOTS=1 pytest.
+The first run writes a <name>.expected.md snapshot next to the docx, later runs compare to it.
+Update snapshots after an intended conversion change: UPDATE_SNAPSHOTS=1 pytest.
 """
 
 import os
@@ -18,7 +18,7 @@ DOCS = sorted(SAMPLES.glob("*/*.docx"))
 
 
 @requires_pandoc
-@pytest.mark.skipif(not DOCS, reason="нет samples/*/*.docx")
+@pytest.mark.skipif(not DOCS, reason="no samples/*/*.docx")
 @pytest.mark.parametrize("doc", DOCS, ids=lambda p: f"{p.parent.name}/{p.name[:30]}")
 def test_sample(client, doc):
     r = post(client, doc.read_bytes(), name=doc.name, describe_images="false")
@@ -30,4 +30,4 @@ def test_sample(client, doc):
     if os.environ.get("UPDATE_SNAPSHOTS") or not snap.exists():
         snap.write_text(md)
         return
-    assert md == snap.read_text(), f"md изменился, сравните с {snap}"
+    assert md == snap.read_text(), f"md changed, compare with {snap}"

@@ -55,7 +55,7 @@ def test_too_big(client, monkeypatch):
 
 @requires_pandoc
 def test_comments_readable(client):
-    # docx с комментарием и ответом собираем через pandoc из его же разметки
+    # a docx with a comment and a reply, built by pandoc from its own markup
     md = (
         '[Вопрос]{.comment-start id="1" author="Аня" date="2026-02-18T10:00:00Z"}'
         '[Ответ | да]{.comment-start id="2" author="Боря" date="2026-02-19T10:00:00Z"}'
@@ -77,7 +77,7 @@ def test_comment_utf8_kept(client):
 
 @requires_pandoc
 def test_comment_in_html_table(client):
-    # сложная таблица (список в ячейке) выводится HTML-кодом, комментарий не должен пропасть
+    # a complex table (a list in a cell) is output as HTML; the comment must not get lost
     md = (
         "+------+------+\n| a    | b    |\n+======+======+\n"
         '| - q  | w[c]{.comment-start id="1" author="А"}x[]{.comment-end id="1"} |\n'

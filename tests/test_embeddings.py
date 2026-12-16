@@ -37,7 +37,7 @@ def xlsx_bytes() -> bytes:
 
 
 def with_embeds(host: bytes, embeds: dict[str, bytes]) -> bytes:
-    """Вставляет в конец первого абзаца host OLE-объекты с вложениями."""
+    """Appends OLE objects with embedded files to the first paragraph of host."""
     zin = zipfile.ZipFile(io.BytesIO(host))
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as zout:
@@ -71,7 +71,7 @@ def test_embedded_docx_and_xlsx(client):
     md, warnings = r.json()["markdown"], r.json()["warnings"]
     assert "Описано в файле[📎 вложение 1: spec.docx][📎 вложение 2: data.xlsx]" in md
     assert "## 📎 Вложение 1: spec.docx" in md
-    assert "### Внутренний" in md  # заголовок вложения сдвинут на 2 уровня
+    assert "### Внутренний" in md  # the embedded document's heading is shifted by 2 levels
     assert "Текст вложения" in md
     assert "| osa | нет \\| на полке |" in md
     assert "## 📎 Вложение 3: old.bin" in md

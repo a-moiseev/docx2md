@@ -1,4 +1,4 @@
-"""Админка на sqladmin: /admin."""
+"""Admin panel on sqladmin: /admin."""
 
 from pathlib import Path
 

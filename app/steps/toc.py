@@ -1,8 +1,8 @@
-"""Удаление оглавления Word до pandoc.
+"""Removes the Word table of contents before pandoc.
 
-Агенту оглавление бесполезно: дублирует заголовки, а pandoc превращает его в ссылки с номерами
-страниц. Удаляем блок w:sdt «Table of Contents» и абзацы стилей «toc N» / «TOC Heading»
-(оглавление, вставленное полем без блока).
+A TOC is useless to the agent: it duplicates the headings, and pandoc turns it into links with
+page numbers. Removes the "Table of Contents" w:sdt block and paragraphs styled "toc N" /
+"TOC Heading" (a TOC inserted as a field, without the block).
 """
 
 import re
@@ -17,7 +17,7 @@ NS = {"w": W}
 DOCUMENT = "word/document.xml"
 TOC_STYLE = re.compile(
     r"toc \d|toc heading", re.IGNORECASE
-)  # встроенные имена, не зависят от языка
+)  # built-in names, independent of the UI language
 
 
 def _toc_style_ids(styles: bytes | None) -> set[str]:
@@ -34,7 +34,7 @@ def _toc_style_ids(styles: bytes | None) -> set[str]:
 
 
 def _xpath(el: etree._Element, expr: str) -> list[etree._Element]:
-    """Выражения здесь выбирают только элементы."""
+    """The expressions used here select elements only."""
     return cast(list[etree._Element], el.xpath(expr, namespaces=NS))
 
 
@@ -63,7 +63,7 @@ def _strip(xml: bytes, style_ids: set[str]) -> tuple[bytes, int]:
 
 
 def strip_toc(src: Path, dst: Path) -> int:
-    """Копирует docx src → dst без оглавления. Возвращает число удалённых абзацев."""
+    """Copies docx src → dst without the TOC. Returns the number of removed paragraphs."""
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
         names = set(zin.namelist())
         styles = zin.read("word/styles.xml") if "word/styles.xml" in names else None

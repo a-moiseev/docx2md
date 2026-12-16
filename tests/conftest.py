@@ -6,15 +6,15 @@ from fastapi.testclient import TestClient
 
 from app.api import app
 
-requires_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="нет pandoc")
+requires_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="no pandoc")
 
 
-TOKEN = "d2m_" + "t" * 64  # токен клиента «test», кладётся в БД каждого теста
+TOKEN = "d2m_" + "t" * 64  # token of the "test" client, added to the DB of every test
 
 
 @pytest.fixture(autouse=True)
 def database(tmp_path, monkeypatch):
-    """Своя sqlite на каждый тест, схема — теми же миграциями, что в проде."""
+    """A fresh sqlite per test; the schema comes from the same migrations as in production."""
     from app import db
 
     monkeypatch.setattr("app.settings.DATABASE_URL", f"sqlite:///{tmp_path / 'test.sqlite'}")
@@ -36,7 +36,7 @@ def client():
 
 @pytest.fixture
 def make_docx(tmp_path):
-    """Собирает docx из markdown тем же pandoc."""
+    """Builds a docx from markdown with the same pandoc."""
 
     def _make(md: str) -> bytes:
         out = tmp_path / "doc.docx"
@@ -47,7 +47,7 @@ def make_docx(tmp_path):
 
 
 class FakeDescriber:
-    """Вместо LLM: описание = первая строка контекста. Без сети и ключей."""
+    """Instead of an LLM: description = first context line. No network, no keys."""
 
     provider = "fake"
     default_model = "fake-1"

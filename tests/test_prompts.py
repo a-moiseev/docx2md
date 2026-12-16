@@ -16,7 +16,7 @@ def test_unknown_version():
         load_prompt(version="v999")
 
 
-# --- версии в БД ---
+# --- versions in the DB ---
 
 
 from sqlalchemy import select
@@ -37,7 +37,7 @@ def versions():
 def test_seeded_from_file():
     (p,) = versions()
     assert (p.label, p.is_default, p.text) == ("describe_image.v1", True, load_prompt())
-    seed()  # повторный старт — без дублей
+    seed()  # a restart adds no duplicates
     assert len(versions()) == 1
     assert active_prompt().label == "describe_image.v1"
 
@@ -45,7 +45,7 @@ def test_seeded_from_file():
 def test_new_version_and_default():
     p = create_version(NEW_TEXT, "подробнее", "alex")
     assert p.version == 2 and not p.is_default
-    assert active_prompt().label == "describe_image.v1"  # пока не основная
+    assert active_prompt().label == "describe_image.v1"  # not the main one yet
     make_default(p.id)
     assert active_prompt() == type(active_prompt())("describe_image.v2", NEW_TEXT)
     assert [x.is_default for x in versions()] == [False, True]
@@ -106,7 +106,7 @@ def test_admin_list_and_details():
 def test_admin_new_version_prefilled_and_saved():
     c = logged_in()
     form = c.get("/admin/prompts/new").text
-    assert "describe_image.v1" in form and "ЦЕЛИКОМ" in form  # текст основной для правки
+    assert "describe_image.v1" in form and "ЦЕЛИКОМ" in form  # the main version's text, to edit
     r = c.post(
         "/admin/prompts/new", data={"text": NEW_TEXT, "comment": "тест", "make_default": "1"}
     )

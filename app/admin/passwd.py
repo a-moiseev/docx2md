@@ -1,4 +1,4 @@
-"""Хеш пароля для admin.json: python -m app.admin.passwd"""
+"""Password hash for admin.json: python -m app.admin.passwd"""
 
 import getpass
 import secrets

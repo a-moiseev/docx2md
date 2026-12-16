@@ -1,4 +1,4 @@
-"""Админка: токены API в БД — список, выдача (токен показывается один раз), отзыв."""
+"""Admin: API tokens in the DB — list, issue (the token is shown once), revoke."""
 
 import asyncio
 import re
@@ -26,8 +26,8 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
     name_plural = "Токены API"
     icon = "fa-solid fa-key"
     category = "Доступ"
-    can_create = False  # выдаётся на странице «Выдать токен»: сам токен показываем один раз
-    can_delete = False  # не удаляем, а отзываем — история остаётся
+    can_create = False  # issued on the "Issue token" page: the token itself is shown once
+    can_delete = False  # revoked rather than deleted: history is kept
     can_export = False
     column_list = [
         ApiToken.name,
@@ -40,7 +40,7 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
         ApiToken.comment,
     ]
     column_details_exclude_list = [ApiToken.token_hash]
-    form_columns = [ApiToken.comment]  # редактировать можно только комментарий
+    form_columns = [ApiToken.comment]  # only the comment is editable
     column_default_sort = ("created_at", True)
     column_searchable_list = [ApiToken.name, ApiToken.prefix]
     column_labels = {
@@ -85,7 +85,7 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
 
 
 def issue(name: str, comment: str | None, by: str | None) -> str:
-    """Создаёт токен, возвращает его (единственный раз). ValueError — понятная ошибка."""
+    """Creates a token and returns it (the only time). ValueError carries a readable error."""
     if not NAME_RE.fullmatch(name):
         raise ValueError("Имя клиента: латиница, цифры, точка, дефис, подчёркивание (до 64)")
     token = new_token()
@@ -127,5 +127,5 @@ class NewTokenView(BaseView):
             except ValueError as e:
                 ctx["error"] = str(e)
         response = await self.templates.TemplateResponse(request, "new_token.html", context=ctx)
-        response.headers["Cache-Control"] = "no-store"  # страница с токеном не кешируется
+        response.headers["Cache-Control"] = "no-store"  # the page with the token is not cached
         return response

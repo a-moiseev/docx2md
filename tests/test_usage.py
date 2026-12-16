@@ -6,7 +6,7 @@ import pytest
 from app import db
 from app.admin.usage import usage_report
 from app.models import Conversion
-from tests.test_admin import admin_file, logged_in  # noqa: F401 — фикстура входа
+from tests.test_admin import admin_file, logged_in  # noqa: F401 — login fixture
 
 NOW = datetime(2026, 11, 19, 12, tzinfo=UTC)
 
@@ -37,8 +37,8 @@ def seeded():
     add()
     add(days_ago=1, inp=3000, out=300)
     add(client="analyst", model="gpt-6-luna", inp=500, out=50, img=1)
-    add(model=None, status=422)  # без LLM, ошибка
-    add(days_ago=40)  # вне 30 дней
+    add(model=None, status=422)  # no LLM, an error
+    add(days_ago=40)  # outside 30 days
 
 
 def test_totals(seeded):
@@ -64,7 +64,9 @@ def test_by_day(seeded):
 
 
 def test_period(seeded):
-    assert usage_report(1, NOW + timedelta(minutes=1)).total.requests == 3  # вчерашняя — за гранью
+    assert (
+        usage_report(1, NOW + timedelta(minutes=1)).total.requests == 3
+    )  # yesterday's is out of range
     assert usage_report(90, NOW).total.requests == 5
 
 
@@ -92,7 +94,7 @@ def test_page(seeded):
     r = c.get("/admin/usage?days=90")
     assert r.status_code == 200
     assert "По клиентам и моделям" in r.text and "gpt-6-luna" in r.text and "LLM_PRICES" in r.text
-    assert c.get("/admin/usage?days=abc").status_code == 200  # мусор → 30 дней
+    assert c.get("/admin/usage?days=abc").status_code == 200  # garbage → 30 days
 
 
 def test_page_requires_login():

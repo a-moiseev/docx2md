@@ -9,7 +9,7 @@ def test_schema_from_migrations():
 
 
 def test_upgrade_idempotent():
-    db.upgrade()  # повторный запуск (рестарт пода) ничего не ломает
+    db.upgrade()  # running again (a pod restart) breaks nothing
 
 
 def test_roundtrip():
@@ -22,7 +22,7 @@ def test_roundtrip():
 
 
 def test_models_match_migrations():
-    """Модель поменяли, а миграцию не сделали — тест падает."""
+    """Fails if a model changed without a migration."""
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
 

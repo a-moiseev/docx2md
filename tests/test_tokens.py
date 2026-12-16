@@ -22,7 +22,7 @@ def row(name):
 def test_issued_token_works_and_only_hash_stored():
     token = issue("analyst", "для экспериментов", "alex")
     assert token.startswith("d2m_") and len(token) == 68
-    assert call(token).status_code == 422  # прошёл авторизацию, нет файла
+    assert call(token).status_code == 422  # authorized, no file
     r = row("analyst")
     assert r.token_hash == token_hash(token) and r.prefix == token[:12]
     assert r.created_by == "alex" and r.last_used_at is not None
@@ -66,7 +66,7 @@ def test_duplicate_names():
     with pytest.raises(ValueError, match="уже есть"):
         issue("analyst", None, None)
     with pytest.raises(ValueError, match="уже есть"):
-        issue("test", None, None)  # токен тестового клиента из conftest
+        issue("test", None, None)  # the test client's token from conftest
 
 
 def test_last_used_throttled(monkeypatch):
@@ -74,7 +74,7 @@ def test_last_used_throttled(monkeypatch):
     call(token)
     first = row("analyst").last_used_at
     call(token)
-    assert row("analyst").last_used_at == first  # не чаще раза в минуту
+    assert row("analyst").last_used_at == first  # at most once a minute
 
 
 def test_admin_issue_page_shows_token_once():

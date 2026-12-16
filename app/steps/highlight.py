@@ -1,11 +1,11 @@
-"""Цвет выделений текста, который pandoc теряет.
+"""Text highlight colors, which pandoc loses.
 
-Word хранит выделение в свойствах фрагмента (run): w:highlight (маркер, именованный цвет)
-или w:shd (заливка, hex; так экспортирует Google Docs). pandoc выдаёт в лучшем случае
-<span class="mark"> без цвета, а заливку не видит вовсе.
+Word stores highlighting in run properties: w:highlight (marker, a named color)
+or w:shd (shading, hex; Google Docs exports this). At best pandoc outputs
+<span class="mark"> without a color, and it ignores shading entirely.
 
-До pandoc: вокруг подряд идущих фрагментов одного цвета вставляем текстовые маркеры,
-а само выделение убираем. После pandoc: маркеры → <mark data-color="...">…</mark>.
+Before pandoc: wrap adjacent runs of the same color in text markers and remove
+the highlighting. After pandoc: markers → <mark data-color="...">…</mark>.
 """
 
 import re
@@ -31,7 +31,7 @@ def _is_near_white(hex_color: str) -> bool:
 
 
 def _run_color(run) -> str | None:
-    """Цвет выделения фрагмента; убирает выделение из его свойств."""
+    """Highlight color of a run; removes the highlighting from its properties."""
     rpr = run.find("w:rPr", NS)
     if rpr is None:
         return None
@@ -67,31 +67,31 @@ def _is_object(run) -> bool:
     return next(run.iter(_q("drawing"), _q("pict"), _q("object")), None) is not None
 
 
-# не разрывают выделение: служебная разметка Word
+# do not break a highlight: Word's auxiliary markup
 TRANSPARENT = {_q("proofErr"), _q("bookmarkStart"), _q("bookmarkEnd")}
 
 
 def _mark_part(xml: bytes) -> tuple[bytes, int]:
     root = etree.fromstring(xml)
     count = 0
-    # группируем подряд идущие runs одного родителя (абзац, ссылка, правка) с одним цветом.
-    # Группа начинается и кончается на run с видимым текстом: иначе в <mark> попадают
-    # пустые runs, переносы строк и картинки.
+    # group adjacent runs of one parent (paragraph, hyperlink, revision) with the same color.
+    # A group starts and ends with a run that has visible text: otherwise <mark> would wrap
+    # empty runs, line breaks and images.
     parents = {p for r in root.iter(_q("r")) if (p := r.getparent()) is not None}
     for parent in parents:
         groups = []
-        cur: tuple[str, etree._Element, etree._Element] | None = None  # цвет, первый, последний
+        cur: tuple[str, etree._Element, etree._Element] | None = None  # color, first, last
         for child in list(parent):
             if child.tag in TRANSPARENT:
                 continue
             if child.tag != _q("r") or _is_object(child):
-                c, text = None, True  # ссылка, правка, картинка — разрывают группу
+                c, text = None, True  # a hyperlink, revision or image breaks the group
                 if child.tag == _q("r"):
                     _run_color(child)
             else:
                 c, text = _run_color(child), _has_text(child)
             if not text:
-                continue  # run без текста не начинает, не кончает и не разрывает группу
+                continue  # a run without text neither starts, ends nor breaks a group
             if c and cur and c == cur[0]:
                 cur = (c, cur[1], child)
                 continue
@@ -108,7 +108,7 @@ def _mark_part(xml: bytes) -> tuple[bytes, int]:
 
 
 def mark_highlights(src: Path, dst: Path) -> int:
-    """Копирует docx src → dst с маркерами вокруг выделений. Возвращает число выделений."""
+    """Copies docx src → dst with markers around highlights. Returns the number of highlights."""
     total = 0
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():

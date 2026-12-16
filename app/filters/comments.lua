@@ -1,11 +1,11 @@
--- Комментарии рецензентов: вместо HTML-спанов pandoc
---   <span class="comment-start" ...>текст</span>якорь<span class="comment-end"></span>
--- вставляем после якоря читаемую пометку: якорь [💬 Автор, 2026-02-18: текст]
+-- Reviewer comments: instead of pandoc's HTML spans
+--   <span class="comment-start" ...>text</span>anchor<span class="comment-end"></span>
+-- insert a readable note after the anchor: anchor [💬 Author, 2026-02-18: text]
 
 local comments = {}
 local seq = 0
 
--- только ASCII-пробелы: %s в Lua считает пробелом байт 0xA0 и ломает UTF-8 (Р = D0 A0)
+-- ASCII whitespace only: Lua's %s treats byte 0xA0 as a space and breaks UTF-8 (Р = D0 A0)
 local function one_line(s)
   return (s:gsub("[ \t\r\n]+", " "):gsub("^ ", ""):gsub(" $", ""))
 end
@@ -23,8 +23,8 @@ local function render(c)
   if c.date ~= "" then
     who = who .. ", " .. c.date
   end
-  -- raw html: его выводят как есть и gfm, и HTML-таблицы (raw gfm в HTML-таблице теряется,
-  -- а Str writer экранирует до нечитаемости). Сами экранируем то, что ломает разметку.
+  -- raw html: both gfm and HTML tables output it as is (raw gfm inside an HTML table is lost,
+  -- and the Str writer escapes it beyond readability). We escape what breaks the markup.
   local text = ("[💬 " .. who .. ": " .. c.text .. "]")
     :gsub("<", "&lt;")
     :gsub(">", "&gt;")
@@ -32,7 +32,7 @@ local function render(c)
   return pandoc.RawInline("html", text)
 end
 
--- id всех comment-end внутри (Word вкладывает концы одновременных комментариев друг в друга)
+-- ids of all comment-ends inside (Word nests the ends of overlapping comments)
 local function end_ids(el, acc)
   table.insert(acc, comment_id(el))
   for _, child in ipairs(el.content) do
@@ -43,7 +43,7 @@ local function end_ids(el, acc)
   return acc
 end
 
--- 1-й проход: собрать тексты комментариев и убрать их из потока
+-- pass 1: collect comment texts and remove them from the flow
 local collect = {
   Span = function(el)
     if el.classes:includes("comment-start") then
@@ -60,8 +60,8 @@ local collect = {
   end,
 }
 
--- 2-й проход: группу подряд идущих comment-end заменить пометками в порядке появления.
--- topdown: внешний comment-end должен попасть сюда раньше вложенных
+-- pass 2: replace each run of adjacent comment-ends with notes, in order of appearance.
+-- topdown: the outer comment-end must be visited before the nested ones
 local place = {
   traverse = "topdown",
   Inlines = function(inlines)

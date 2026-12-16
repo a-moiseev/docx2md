@@ -8,38 +8,38 @@ def _int(name: str, default: int) -> int:
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 50)
 PANDOC_TIMEOUT = float(os.environ.get("PANDOC_TIMEOUT", "120"))
 
-# модели по умолчанию; можно переопределить в запросе
+# default models; can be overridden per request
 ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
 
-# картинки
-LLM_CONCURRENCY = _int("LLM_CONCURRENCY", 6)  # одновременных запросов на документ
-IMAGE_MAX_SIDE = _int("IMAGE_MAX_SIDE", 1568)  # больше провайдеры всё равно ужимают
-IMAGE_MIN_SIDE = _int("IMAGE_MIN_SIDE", 64)  # меньше — иконки, не описываем
+# images
+LLM_CONCURRENCY = _int("LLM_CONCURRENCY", 6)  # concurrent requests per document
+IMAGE_MAX_SIDE = _int("IMAGE_MAX_SIDE", 1568)  # providers downscale larger ones anyway
+IMAGE_MIN_SIDE = _int("IMAGE_MIN_SIDE", 64)  # smaller ones are icons, not described
 
-# защита от недоверенного входа
-MAX_UNZIPPED_MB = _int("MAX_UNZIPPED_MB", 300)  # docx — zip: суммарно после распаковки
-MAX_ZIP_ENTRY_MB = _int("MAX_ZIP_ENTRY_MB", 100)  # один элемент архива
+# untrusted input protection
+MAX_UNZIPPED_MB = _int("MAX_UNZIPPED_MB", 300)  # docx is a zip: total size unpacked
+MAX_ZIP_ENTRY_MB = _int("MAX_ZIP_ENTRY_MB", 100)  # a single archive entry
 MAX_ZIP_ENTRIES = _int("MAX_ZIP_ENTRIES", 5000)
-MAX_ZIP_RATIO = _int("MAX_ZIP_RATIO", 200)  # сжатие сильнее — похоже на zip-бомбу
-MAX_IMAGES = _int("MAX_IMAGES", 200)  # описываемых картинок на документ (платные вызовы)
-MAX_EMBEDS = _int("MAX_EMBEDS", 20)  # вложенных документов на документ
-IMAGE_MAX_PIXELS = _int("IMAGE_MAX_PIXELS", 40_000_000)  # больше — не открываем (Pillow-бомба)
-PANDOC_MAX_MEM = os.environ.get("PANDOC_MAX_MEM", "512m")  # лимит памяти процесса pandoc
-PANDOC_CONCURRENCY = _int("PANDOC_CONCURRENCY", 2)  # pandoc одновременно на весь сервис
-LLM_GLOBAL_CONCURRENCY = _int("LLM_GLOBAL_CONCURRENCY", 12)  # запросов к LLM на весь сервис
+MAX_ZIP_RATIO = _int("MAX_ZIP_RATIO", 200)  # higher compression looks like a zip bomb
+MAX_IMAGES = _int("MAX_IMAGES", 200)  # images described per document (paid calls)
+MAX_EMBEDS = _int("MAX_EMBEDS", 20)  # embedded documents per document
+IMAGE_MAX_PIXELS = _int("IMAGE_MAX_PIXELS", 40_000_000)  # larger ones are not opened (Pillow bomb)
+PANDOC_MAX_MEM = os.environ.get("PANDOC_MAX_MEM", "512m")  # pandoc process memory limit
+PANDOC_CONCURRENCY = _int("PANDOC_CONCURRENCY", 2)  # concurrent pandoc runs per process
+LLM_GLOBAL_CONCURRENCY = _int("LLM_GLOBAL_CONCURRENCY", 12)  # concurrent LLM requests per process
 
-# доступ
-ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "0") == "1"  # /docs и /openapi.json
+# access
+ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "0") == "1"  # /docs and /openapi.json
 
-# логи
-LOG_FORMAT = os.environ.get("LOG_FORMAT", "json")  # json — для Kibana, text — локально
+# logs
+LOG_FORMAT = os.environ.get("LOG_FORMAT", "json")  # json for Kibana, text for local runs
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
-# БД: журнал, токены, промпты. В кластере — Postgres (postgresql+psycopg://…) или sqlite на PVC
+# DB: journal, tokens, prompts. In a cluster: Postgres (postgresql+psycopg://…) or sqlite on a PVC
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///docx2md.sqlite")
 
-# админка: {"secret_key": "...", "users": {"логин": "pbkdf2_sha256$…"}} из Secret
+# admin panel: {"secret_key": "...", "users": {"login": "pbkdf2_sha256$…"}} from a Secret
 ADMIN_FILE = os.environ.get("ADMIN_FILE", "/run/secrets/docx2md/admin.json")
-ADMIN_COOKIE_SECURE = os.environ.get("ADMIN_COOKIE_SECURE", "0") == "1"  # за HTTPS — включить
-LLM_PRICES = os.environ.get("LLM_PRICES", "")  # {"модель": [вход, выход]} — $ за 1M токенов
+ADMIN_COOKIE_SECURE = os.environ.get("ADMIN_COOKIE_SECURE", "0") == "1"  # enable behind HTTPS
+LLM_PRICES = os.environ.get("LLM_PRICES", "")  # {"model": [input, output]}, $ per 1M tokens

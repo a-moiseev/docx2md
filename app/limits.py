@@ -1,4 +1,4 @@
-"""Ограничения для недоверенного входа и общие лимиты параллельности."""
+"""Limits for untrusted input and shared concurrency limits."""
 
 import asyncio
 import io
@@ -12,14 +12,14 @@ MB = 1024 * 1024
 
 
 class UnsafeDocument(Exception):
-    """Документ отклонён до обработки (похоже на zip-бомбу или слишком велик)."""
+    """Document rejected before processing (looks like a zip bomb or is too large)."""
 
 
 def check_zip(source: Path | bytes) -> None:
-    """Проверка по заголовкам архива, до распаковки. zipfile не отдаёт больше file_size
-    из заголовка, поэтому проверки заголовков достаточно."""
+    """Checks archive headers before extracting. zipfile never returns more than the header's
+    file_size, so checking the headers is enough."""
     f = io.BytesIO(source) if isinstance(source, bytes) else source
-    infos = zipfile.ZipFile(f).infolist()  # битый архив -> BadZipFile, это не «опасный», а 422
+    infos = zipfile.ZipFile(f).infolist()  # a broken archive -> BadZipFile: not unsafe, a 422
     if len(infos) > settings.MAX_ZIP_ENTRIES:
         raise UnsafeDocument(f"слишком много файлов в архиве: {len(infos)}")
     total = 0
@@ -37,7 +37,7 @@ _semaphores: dict[str, WeakKeyDictionary] = {}
 
 
 def shared_semaphore(name: str, size: int) -> asyncio.Semaphore:
-    """Семафор на весь процесс (по одному на event loop — у тестов их несколько)."""
+    """Process-wide semaphore (one per event loop: tests run several)."""
     loop = asyncio.get_running_loop()
     per_loop = _semaphores.setdefault(name, WeakKeyDictionary())
     if loop not in per_loop:

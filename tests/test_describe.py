@@ -51,7 +51,7 @@ def test_prepare_skip_dedupe(tmp_path, monkeypatch):
     files = {
         "big.png": png(2000, 500),
         "icon.png": png(32, 32),
-        "copy.png": png(2000, 500),  # те же байты, другое имя
+        "copy.png": png(2000, 500),  # same bytes, another name
         "pic.bmp": png(300, 200, "blue", "BMP"),
         "x.emf": b"\x01\x00\x00\x00 not an image",
     }
@@ -68,7 +68,7 @@ def test_prepare_skip_dedupe(tmp_path, monkeypatch):
 
     calls = sorted(fake.calls)
     assert calls[0][0] == "image/png" and calls[0][1] == (300, 200)  # BMP -> PNG
-    assert calls[1][1] == (1000, 250)  # ужата до IMAGE_MAX_SIDE
+    assert calls[1][1] == (1000, 250)  # downscaled to IMAGE_MAX_SIDE
     assert (usage.described, usage.failed, usage.input_tokens, usage.output_tokens) == (
         2,
         0,

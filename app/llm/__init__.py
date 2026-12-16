@@ -7,7 +7,7 @@ _cache: dict[str, Describer] = {}
 
 
 def get_describer(provider: str) -> Describer:
-    """Провайдер по имени; клиенты создаются один раз на процесс."""
+    """Provider by name; clients are created once per process."""
     if provider in _cache:
         return _cache[provider]
     if provider == "anthropic":

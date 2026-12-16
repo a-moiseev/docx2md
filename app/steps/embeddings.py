@@ -1,8 +1,8 @@
-"""Вложенные документы (OLE): docx/xlsx внутри docx.
+"""Embedded documents (OLE): docx/xlsx inside a docx.
 
-Word хранит вложение в word/embeddings/, а в тексте — w:object с превью в EMF.
-pandoc отдаёт только превью. До pandoc заменяем объект текстовым маркером и достаём
-файл; после pandoc маркер → ссылка, а содержимое вложения — разделом в конце документа.
+Word stores the file in word/embeddings/ and puts a w:object with an EMF preview in the text.
+pandoc only outputs the preview. Before pandoc we replace the object with a text marker and
+extract the file; after pandoc the marker becomes a reference, and the content a section at the end.
 """
 
 import re
@@ -40,7 +40,7 @@ def _embedded_target(obj, rels: dict[str, str]) -> str | None:
 
 
 def extract_embeddings(src, dst) -> list[Embedded]:
-    """Копирует docx src → dst, заменяя вложенные объекты маркерами. Возвращает вложения."""
+    """Copies docx src → dst, replacing embedded objects with markers. Returns the embeddings."""
     found: list[Embedded] = []
     with zipfile.ZipFile(src) as zin:
         rels = _rels(zin) if "word/_rels/document.xml.rels" in zin.namelist() else {}
@@ -68,7 +68,7 @@ def extract_embeddings(src, dst) -> list[Embedded]:
 
 
 def render_embeds(markdown: str, parts: list[tuple[Embedded, str | None]]) -> str:
-    """Маркеры → ссылки; содержимое вложений — разделами в конце."""
+    """Markers → references; embedded content → sections at the end."""
     names = {e.index: e.name for e, _ in parts}
     markdown = MARKER_RE.sub(
         lambda m: f"[📎 вложение {m.group(1)}: {names.get(int(m.group(1)), '?')}]", markdown
