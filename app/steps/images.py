@@ -36,14 +36,14 @@ class ImageContext:
     def as_prompt(self) -> str:
         parts = []
         if self.heading:
-            parts.append(f"Раздел: {self.heading}")
+            parts.append(f"Section: {self.heading}")
         if self.caption:
-            parts.append(f"Подпись: {self.caption}")
+            parts.append(f"Caption: {self.caption}")
         if self.before:
-            parts.append("Текст до картинки:\n" + "\n".join(self.before))
+            parts.append("Text before the image:\n" + "\n".join(self.before))
         if self.after:
-            parts.append("Текст после картинки:\n" + "\n".join(self.after))
-        return "\n\n".join(parts) or "Контекста нет."
+            parts.append("Text after the image:\n" + "\n".join(self.after))
+        return "\n\n".join(parts) or "No context."
 
 
 @dataclass

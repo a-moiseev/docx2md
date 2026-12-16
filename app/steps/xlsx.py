@@ -23,7 +23,7 @@ def xlsx_to_markdown(data: bytes) -> tuple[str, list[str]]:
             continue
         if len(rows) > MAX_ROWS + 1:
             warnings.append(
-                f"лист «{ws.title}»: показаны первые {MAX_ROWS} строк из {len(rows) - 1}"
+                f'sheet "{ws.title}": showing the first {MAX_ROWS} of {len(rows) - 1} rows'
             )
             rows = rows[: MAX_ROWS + 1]
         width = max(len(r) for r in rows)

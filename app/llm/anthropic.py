@@ -33,7 +33,7 @@ class AnthropicDescriber:
                             "data": base64.standard_b64encode(image).decode(),
                         },
                     },
-                    {"type": "text", "text": f"Контекст из документа:\n\n{context}"},
+                    {"type": "text", "text": f"Context from the document:\n\n{context}"},
                 ],
             }
         ]
@@ -50,8 +50,8 @@ class AnthropicDescriber:
             raise DescribeError(f"anthropic: {e}") from e
 
         if resp.stop_reason == "refusal":
-            raise DescribeError("anthropic: модель отказалась описывать картинку")
+            raise DescribeError("anthropic: the model refused to describe the image")
         text = "".join(b.text for b in resp.content if b.type == "text").strip()
         if resp.stop_reason == "max_tokens":
-            text += "\n\n[описание обрезано по лимиту длины]"
+            text += "\n\n[description truncated at the length limit]"
         return Description(text, resp.model, resp.usage.input_tokens, resp.usage.output_tokens)

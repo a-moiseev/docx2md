@@ -55,7 +55,9 @@ class FakeDescriber:
     async def describe(self, image, media_type, prompt, context, model):
         from app.llm.base import Description
 
-        return Description(f"**Тип:** тест\n\n**Суть:** {context.splitlines()[0]}", model, 10, 5)
+        return Description(
+            f"**Type:** test\n\n**Summary:** {context.splitlines()[0]}", model, 10, 5
+        )
 
 
 @pytest.fixture(autouse=True)

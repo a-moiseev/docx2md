@@ -47,8 +47,8 @@ def test_find_images_and_context():
 
 def test_as_prompt():
     p = find_images(MD)[0].context.as_prompt()
-    assert p.startswith("Раздел: 1.6. Обновление рендера сцены\n\nПодпись: Рисунок 3")
-    assert "Текст до картинки:\nПервый абзац раздела.\nСЕЙЧАС:" in p
+    assert p.startswith("Section: 1.6. Обновление рендера сцены\n\nCaption: Рисунок 3")
+    assert "Text before the image:\nПервый абзац раздела.\nСЕЙЧАС:" in p
 
 
 def test_no_images():

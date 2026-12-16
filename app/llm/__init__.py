@@ -12,16 +12,16 @@ def get_describer(provider: str) -> Describer:
         return _cache[provider]
     if provider == "anthropic":
         if not os.environ.get("ANTHROPIC_API_KEY"):
-            raise ProviderNotConfigured("не задан ANTHROPIC_API_KEY")
+            raise ProviderNotConfigured("ANTHROPIC_API_KEY is not set")
         from app.llm.anthropic import AnthropicDescriber
 
         _cache[provider] = AnthropicDescriber(settings.ANTHROPIC_MODEL)
     elif provider == "openai":
         if not os.environ.get("OPENAI_API_KEY"):
-            raise ProviderNotConfigured("не задан OPENAI_API_KEY")
+            raise ProviderNotConfigured("OPENAI_API_KEY is not set")
         from app.llm.openai import OpenAIDescriber
 
         _cache[provider] = OpenAIDescriber(settings.OPENAI_MODEL)
     else:
-        raise UnknownProvider(f"неизвестный провайдер: {provider}")
+        raise UnknownProvider(f"unknown provider: {provider}")
     return _cache[provider]

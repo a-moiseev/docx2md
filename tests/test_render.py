@@ -27,11 +27,11 @@ MD = """## Раздел
 def results():
     refs = {r.src.rsplit("/", 1)[-1]: r for r in find_images(MD)}
     return [
-        ImageResult(refs["a.png"], description="**Тип:** А\n\nстрока 2"),
-        ImageResult(refs["b.png"], description="Б"),
-        ImageResult(refs["c.png"], description="В"),
+        ImageResult(refs["a.png"], description="**Type:** A\n\nline 2"),
+        ImageResult(refs["b.png"], description="B"),
+        ImageResult(refs["c.png"], description="C"),
         ImageResult(refs["d.png"], duplicate_of=1),
-        ImageResult(refs["e.png"], skipped="слишком маленькая"),
+        ImageResult(refs["e.png"], skipped="too small"),
     ]
 
 
@@ -40,16 +40,15 @@ def test_render():
     assert "<img" not in out
     # in a quote: a nested quote block right below the image
     assert (
-        "> [🖼 Рисунок 1]\n>\n> > **🖼 Рисунок 1**\n> >\n> > **Тип:** А\n> >\n> > строка 2\n>\n"
-        in out
+        "> [🖼 Figure 1]\n>\n> > **🖼 Figure 1**\n> >\n> > **Type:** A\n> >\n> > line 2\n>\n" in out
     )
     # in a list: with the item's indentation
-    assert "- пункт списка [🖼 Рисунок 2]\n\n  > **🖼 Рисунок 2**\n  >\n  > Б\n" in out
+    assert "- пункт списка [🖼 Figure 2]\n\n  > **🖼 Figure 2**\n  >\n  > B\n" in out
     # in a table: markers, descriptions in a section at the end
-    assert "| [🖼 Рисунок 3] | [🖼 Рисунок 1 — описание выше] |" in out
-    assert out.index(APPENDIX) < out.index("> **🖼 Рисунок 3**\n>\n> В")
-    assert "[🖼 Рисунок 4 — то же, что Рисунок 1]" in out
-    assert "[🖼 Рисунок 5: не описан — слишком маленькая]" in out
+    assert "| [🖼 Figure 3] | [🖼 Figure 1, description above] |" in out
+    assert out.index(APPENDIX) < out.index("> **🖼 Figure 3**\n>\n> C")
+    assert "[🖼 Figure 4, same as Figure 1]" in out
+    assert "[🖼 Figure 5: not described, too small]" in out
 
 
 def png_docx(tmp_path) -> bytes:
@@ -69,9 +68,9 @@ def test_api_describes_images(client, tmp_path):
     r = post(client, png_docx(tmp_path))
     assert r.status_code == 200, r.text
     body = r.json()
-    assert "[🖼 Рисунок 1]" in body["markdown"] and "<img" not in body["markdown"]
-    assert "> **Суть:** Раздел: Раздел про ценники" in body["markdown"]
-    assert body["images"][0]["description"].startswith("**Тип:** тест")
+    assert "[🖼 Figure 1]" in body["markdown"] and "<img" not in body["markdown"]
+    assert "> **Summary:** Section: Раздел про ценники" in body["markdown"]
+    assert body["images"][0]["description"].startswith("**Type:** test")
     assert body["usage"] == {
         "provider": "fake",
         "model": "fake-1",

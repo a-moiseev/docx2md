@@ -48,7 +48,7 @@ async def convert_docx(
         ext = Path(e.name).suffix.lower()
         try:
             if e.index > settings.MAX_EMBEDS:
-                w = [f"не обработано: больше {settings.MAX_EMBEDS} вложений в документе"]
+                w = [f"not processed: more than {settings.MAX_EMBEDS} attachments in the document"]
             elif ext == ".docx" and depth < MAX_EMBED_DEPTH:
                 sub = f"{rel}/embed{e.index}"
                 (root / sub).mkdir(parents=True, exist_ok=True)
@@ -58,10 +58,10 @@ async def convert_docx(
                 check_zip(e.data)
                 content, w = xlsx_to_markdown(e.data)
             else:
-                w = [f"формат {ext or e.name} не поддерживается"]
+                w = [f"format {ext or e.name} is not supported"]
         except Exception as exc:  # noqa: BLE001 — an embedded file must not fail the whole document
-            w = [f"не удалось сконвертировать: {exc}"]
-        warnings += [f"вложение {e.index} ({e.name}): {x}" for x in w]
+            w = [f"conversion failed: {exc}"]
+        warnings += [f"attachment {e.index} ({e.name}): {x}" for x in w]
         parts.append((e, content))
 
     return render_embeds(markdown, parts), warnings
@@ -83,5 +83,5 @@ async def describe_markdown(
         )
         for r in results
     ]
-    warnings = [f"рисунок {r.ref.index} ({r.ref.src}): {r.skipped}" for r in results if r.skipped]
+    warnings = [f"figure {r.ref.index} ({r.ref.src}): {r.skipped}" for r in results if r.skipped]
     return render_descriptions(markdown, results), images, UsageInfo(**asdict(usage)), warnings

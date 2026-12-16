@@ -25,7 +25,7 @@ def bomb_docx(entry_mb: int) -> bytes:
 @requires_pandoc
 def test_zip_bomb_rejected(client):
     r = post(client, bomb_docx(5), describe_images="false")  # 5 MB of zeros compress to ~5 KB
-    assert r.status_code == 413 and "сжатие" in r.json()["detail"]
+    assert r.status_code == 413 and "compression" in r.json()["detail"]
 
 
 @requires_pandoc
@@ -33,12 +33,12 @@ def test_unzipped_total_limit(client, monkeypatch):
     monkeypatch.setattr(settings, "MAX_ZIP_RATIO", 10**9)
     monkeypatch.setattr(settings, "MAX_UNZIPPED_MB", 2)
     r = post(client, bomb_docx(3), describe_images="false")
-    assert r.status_code == 413 and "распаковки" in r.json()["detail"]
+    assert r.status_code == 413 and "unpacking" in r.json()["detail"]
 
 
 def test_broken_zip_is_422(client):
     r = post(client, b"PK\x03\x04garbage", describe_images="false")
-    assert r.status_code == 422 and "повреждён" in r.json()["detail"]
+    assert r.status_code == 422 and "corrupted" in r.json()["detail"]
 
 
 def test_pixel_bomb_skipped(monkeypatch):
@@ -49,7 +49,7 @@ def test_pixel_bomb_skipped(monkeypatch):
         prepare(buf.getvalue())
         raise AssertionError("must be skipped")
     except Skip as e:
-        assert "пикселям" in str(e)
+        assert "pixels" in str(e)
 
 
 @requires_pandoc
@@ -58,8 +58,8 @@ def test_embeds_limit(client, monkeypatch):
     inner = docx_from_md("Внутри\n")
     doc = with_embeds(docx_from_md("Текст\n"), {"a.docx": inner, "b.docx": inner})
     body = post(client, doc, describe_images="false").json()
-    assert "## 📎 Вложение 1: a.docx\n\nВнутри" in body["markdown"]
-    assert any("b.docx" in w and "больше 1 вложений" in w for w in body["warnings"])
+    assert "## 📎 Attachment 1: a.docx\n\nВнутри" in body["markdown"]
+    assert any("b.docx" in w and "more than 1 attachments" in w for w in body["warnings"])
 
 
 def test_shared_semaphore_per_loop():

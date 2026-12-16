@@ -22,7 +22,7 @@ class FakeResponses:
         return self.resp
 
 
-def resp(text="**Тип:** схема", status="completed", reason=None):
+def resp(text="**Type:** diagram", status="completed", reason=None):
     return SimpleNamespace(
         output_text=text,
         status=status,
@@ -48,7 +48,7 @@ def test_request_and_result():
     fake = FakeResponses(resp())
     out = run(describer(fake))
     assert (out.text, out.model, out.input_tokens, out.output_tokens) == (
-        "**Тип:** схема",
+        "**Type:** diagram",
         "gpt-6-luna",
         900,
         250,
@@ -69,12 +69,12 @@ def test_no_usage():
     r = resp()
     r.usage = None
     out = run(describer(FakeResponses(r)))
-    assert (out.text, out.input_tokens, out.output_tokens) == ("**Тип:** схема", 0, 0)
+    assert (out.text, out.input_tokens, out.output_tokens) == ("**Type:** diagram", 0, 0)
 
 
 def test_truncated_marked():
     out = run(describer(FakeResponses(resp(status="incomplete", reason="max_output_tokens"))))
-    assert out.text.endswith("[описание обрезано по лимиту длины]")
+    assert out.text.endswith("[description truncated at the length limit]")
 
 
 def test_content_filter_is_error():

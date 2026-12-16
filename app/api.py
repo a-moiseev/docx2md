@@ -70,7 +70,7 @@ async def access(request: Request, call_next):
                 async with convert_slot():
                     response = await call_next(request)
             except Busy:
-                busy = HTTPException(503, "Сервис занят, повторите позже", {"Retry-After": "10"})
+                busy = HTTPException(503, "Service is busy, retry later", {"Retry-After": "10"})
                 response = _error(request, busy)
         status = response.status_code
         response.headers["X-Request-ID"] = rid
@@ -100,10 +100,10 @@ def _check_length(request: Request) -> HTTPException | None:
         return None
     length = request.headers.get("content-length", "")
     if not length.isdigit():
-        return HTTPException(411, "Нужен заголовок Content-Length")
+        return HTTPException(411, "Content-Length header required")
     limit = (settings.MAX_UPLOAD_MB + 1) * 1024 * 1024  # +1 MB for multipart and form fields
     if int(length) > limit:
-        return HTTPException(413, f"Файл больше {settings.MAX_UPLOAD_MB} МБ")
+        return HTTPException(413, f"File is larger than {settings.MAX_UPLOAD_MB} MB")
     return None
 
 
@@ -115,7 +115,7 @@ def _log_request(request: Request, status: int, seconds: float) -> None:
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
     log.log(
         level,
-        f"{request.method} {request.url.path} {status} {seconds * 1000:.0f} мс",
+        f"{request.method} {request.url.path} {status} {seconds * 1000:.0f} ms",
         extra={
             "ecs": {
                 "http": {
@@ -148,14 +148,14 @@ async def _save_upload(file: UploadFile, dest: Path, fields: dict) -> None:
     with dest.open("wb") as out:
         while chunk := await file.read(chunk_size):
             if size == 0 and not chunk.startswith(ZIP_MAGIC):
-                raise HTTPException(415, "Файл не похож на .docx")
+                raise HTTPException(415, "File does not look like a .docx")
             size += len(chunk)
             fields["size_kb"] = size // 1024
             if size > limit:
-                raise HTTPException(413, f"Файл больше {settings.MAX_UPLOAD_MB} МБ")
+                raise HTTPException(413, f"File is larger than {settings.MAX_UPLOAD_MB} MB")
             out.write(chunk)
     if size == 0:
-        raise HTTPException(415, "Файл не похож на .docx")
+        raise HTTPException(415, "File does not look like a .docx")
 
 
 @app.get("/health")
@@ -179,10 +179,10 @@ async def convert(
             describer = get_describer(provider)
         except ProviderNotConfigured as e:
             code = 400 if isinstance(e, UnknownProvider) else 503
-            raise HTTPException(code, f"{e}. Без описания картинок: describe_images=false")
+            raise HTTPException(code, f"{e}. To skip image descriptions: describe_images=false")
 
     if not (file.filename or "").lower().endswith(".docx"):
-        raise HTTPException(415, "Нужен файл .docx")
+        raise HTTPException(415, "A .docx file is required")
 
     with tempfile.TemporaryDirectory(prefix="docx2md-") as tmp:
         workdir = Path(tmp)
@@ -192,15 +192,17 @@ async def convert(
         try:
             markdown, warnings = await convert_docx(raw, workdir)
         except UnsafeDocument as e:
-            raise HTTPException(413, f"Документ отклонён: {e}")
+            raise HTTPException(413, f"Document rejected: {e}")
         except PandocTimeout as e:
             raise HTTPException(504, str(e))
         except PandocError as e:
             log.warning("pandoc: %s", e)
-            raise HTTPException(422, "Не удалось сконвертировать документ (ошибка pandoc)")
+            raise HTTPException(422, "Failed to convert the document (pandoc error)")
         except Exception:  # broken zip, no word/document.xml, etc.
-            log.exception("docx не прочитан")
-            raise HTTPException(422, "Не удалось прочитать docx: файл повреждён или это не Word")
+            log.exception("docx could not be read")
+            raise HTTPException(
+                422, "Failed to read the docx: the file is corrupted or not a Word document"
+            )
         finally:
             fields["convert_ms"] = round((time.perf_counter() - t) * 1000)
 

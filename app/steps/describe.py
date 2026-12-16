@@ -51,10 +51,10 @@ class Usage:
 
 def resolve(src: str, workdir: Path) -> Path:
     if "://" in src or src.startswith("data:"):
-        raise Skip("внешняя ссылка, картинки нет в документе")
+        raise Skip("external link, the image is not in the document")
     path = (workdir / src).resolve()
     if not path.is_relative_to(workdir.resolve()) or not path.is_file():
-        raise Skip("файл картинки не найден")
+        raise Skip("image file not found")
     return path
 
 
@@ -64,17 +64,17 @@ def prepare(raw: bytes) -> Prepared:
         img: Image.Image = Image.open(io.BytesIO(raw))  # reads the header only
         w, h = img.size
         if w * h > settings.IMAGE_MAX_PIXELS:
-            raise Skip(f"слишком большая по пикселям ({w}×{h}), не открываем")
+            raise Skip(f"too many pixels ({w}×{h}), not opened")
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             img.load()
     except (UnidentifiedImageError, OSError):
-        raise Skip("формат не поддерживается (EMF/WMF или битый файл)")
+        raise Skip("format not supported (EMF/WMF or a corrupted file)")
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise Skip("слишком большая по пикселям, не открываем")
+        raise Skip("too many pixels, not opened")
 
     if max(w, h) < settings.IMAGE_MIN_SIDE:
-        raise Skip(f"слишком маленькая ({w}×{h}), похоже на иконку")
+        raise Skip(f"too small ({w}×{h}), probably an icon")
 
     fmt = img.format
     animated = getattr(img, "is_animated", False)
@@ -116,7 +116,7 @@ async def describe_images(
             continue
         first_by_sha[prep.sha256] = res
         if len(jobs) >= settings.MAX_IMAGES:
-            res.skipped = f"не описана: больше {settings.MAX_IMAGES} картинок в документе"
+            res.skipped = f"not described: more than {settings.MAX_IMAGES} images in the document"
             continue
         jobs.append((res, prep))
 
@@ -144,16 +144,16 @@ async def describe_images(
 
 
 LIST_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
-APPENDIX = "## 🖼 Описания рисунков из таблиц"
+APPENDIX = "## 🖼 Descriptions of figures in tables"
 
 
 def _marker(res: ImageResult, first: bool) -> str:
     n = res.ref.index
     if res.duplicate_of:
-        return f"[🖼 Рисунок {n} — то же, что Рисунок {res.duplicate_of}]"
+        return f"[🖼 Figure {n}, same as Figure {res.duplicate_of}]"
     if res.skipped:
-        return f"[🖼 Рисунок {n}: не описан — {res.skipped}]"
-    return f"[🖼 Рисунок {n}]" if first else f"[🖼 Рисунок {n} — описание выше]"
+        return f"[🖼 Figure {n}: not described, {res.skipped}]"
+    return f"[🖼 Figure {n}]" if first else f"[🖼 Figure {n}, description above]"
 
 
 def _const(text: str) -> Callable[[re.Match[str]], str]:
@@ -163,13 +163,13 @@ def _const(text: str) -> Callable[[re.Match[str]], str]:
 
 def _block(res: ImageResult, prefix: str) -> list[str]:
     q = prefix + "> "
-    lines = [f"{q}**🖼 Рисунок {res.ref.index}**", q.rstrip()]
+    lines = [f"{q}**🖼 Figure {res.ref.index}**", q.rstrip()]
     lines += [(q + line).rstrip() for line in (res.description or "").strip().split("\n")]
     return lines
 
 
 def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
-    """Image tags -> [🖼 Рисунок N] markers; descriptions go as a quote right below the line
+    """Image tags -> [🖼 Figure N] markers; descriptions go as a quote right below the line
     with the image, or to a section at the end for images in tables and HTML."""
     lines = markdown.split("\n")
     after: dict[int, list[str]] = {}  # line number -> blocks to insert after it

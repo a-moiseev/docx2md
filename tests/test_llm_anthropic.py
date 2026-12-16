@@ -22,7 +22,7 @@ class FakeMessages:
         return self.resp
 
 
-def resp(text="**Тип:** схема", stop="end_turn"):
+def resp(text="**Type:** diagram", stop="end_turn"):
     return SimpleNamespace(
         content=[SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text=text)],
         stop_reason=stop,
@@ -47,7 +47,7 @@ def test_request_and_result():
     fake = FakeMessages(resp())
     d = AnthropicDescriber("claude-haiku-5-5", client=SimpleNamespace(messages=fake))
     out = run(d, model="claude-haiku-5-5")
-    assert out.text == "**Тип:** схема" and out.input_tokens == 1200 and out.output_tokens == 300
+    assert out.text == "**Type:** diagram" and out.input_tokens == 1200 and out.output_tokens == 300
     kw = fake.kwargs
     assert kw["model"] == "claude-haiku-5-5" and kw["system"] == "P"
     assert kw["output_config"] == {"effort": "low"}
@@ -59,7 +59,7 @@ def test_request_and_result():
 
 def test_refusal_is_error():
     d = AnthropicDescriber("m", client=SimpleNamespace(messages=FakeMessages(resp(stop="refusal"))))
-    with pytest.raises(DescribeError, match="отказалась"):
+    with pytest.raises(DescribeError, match="refused"):
         run(d)
 
 
@@ -67,7 +67,7 @@ def test_truncated_marked():
     d = AnthropicDescriber(
         "m", client=SimpleNamespace(messages=FakeMessages(resp(stop="max_tokens")))
     )
-    assert run(d).text.endswith("[описание обрезано по лимиту длины]")
+    assert run(d).text.endswith("[description truncated at the length limit]")
 
 
 def test_api_error_wrapped():
@@ -86,5 +86,5 @@ def test_no_key(monkeypatch):
 
 
 def test_unknown_provider():
-    with pytest.raises(ProviderNotConfigured, match="неизвестный"):
+    with pytest.raises(ProviderNotConfigured, match="unknown provider"):
         get_describer("gigachat")

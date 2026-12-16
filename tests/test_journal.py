@@ -41,16 +41,16 @@ def test_llm_usage_logged(client, make_docx, tmp_path):
 def test_error_logged(client):
     post(client, b"hello")
     (row,) = rows()
-    assert row.status == 415 and row.error == "Файл не похож на .docx"
+    assert row.status == 415 and row.error == "File does not look like a .docx"
 
 
 def test_warnings_logged(client, monkeypatch):
     async def fake_convert(raw, workdir):
-        return "md", ["вложение 1 (a.bin): формат .bin не поддерживается"]
+        return "md", ["attachment 1 (a.bin): format .bin is not supported"]
 
     monkeypatch.setattr("app.api.convert_docx", fake_convert)
     post(client, b"PK\x03\x04x", describe_images="false")
-    assert rows()[0].warnings == ["вложение 1 (a.bin): формат .bin не поддерживается"]
+    assert rows()[0].warnings == ["attachment 1 (a.bin): format .bin is not supported"]
 
 
 def test_unauthorized_and_health_not_logged():

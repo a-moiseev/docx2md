@@ -96,7 +96,7 @@ def test_unauthorized_logged_without_token(caplog):
     (rec,) = access_records(caplog)
     assert rec.levelno == logging.WARNING
     assert rec.ecs["http"]["response"]["status_code"] == 401
-    assert rec.fields["error"].startswith("Нужен заголовок")
+    assert rec.fields["error"].startswith("Authorization: Bearer")
     assert r.headers["x-request-id"]
     text = "\n".join(JsonFormatter().format(r) for r in caplog.records)
     assert "s" * 40 not in text
@@ -136,4 +136,4 @@ def test_error_detail_logged(client, caplog):
     with caplog.at_level("INFO"):
         assert post(client, b"hello").status_code == 415
     (rec,) = access_records(caplog)
-    assert rec.fields["error"] == "Файл не похож на .docx"
+    assert rec.fields["error"] == "File does not look like a .docx"

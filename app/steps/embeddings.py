@@ -71,11 +71,9 @@ def render_embeds(markdown: str, parts: list[tuple[Embedded, str | None]]) -> st
     """Markers → references; embedded content → sections at the end."""
     names = {e.index: e.name for e, _ in parts}
     markdown = MARKER_RE.sub(
-        lambda m: f"[📎 вложение {m.group(1)}: {names.get(int(m.group(1)), '?')}]", markdown
+        lambda m: f"[📎 attachment {m.group(1)}: {names.get(int(m.group(1)), '?')}]", markdown
     )
     for e, content in parts:
-        body = (
-            content.strip() if content else "_Содержимое не извлечено: формат не поддерживается._"
-        )
-        markdown += f"\n\n---\n\n## 📎 Вложение {e.index}: {e.name}\n\n{body}\n"
+        body = content.strip() if content else "_Content not extracted: format not supported._"
+        markdown += f"\n\n---\n\n## 📎 Attachment {e.index}: {e.name}\n\n{body}\n"
     return markdown

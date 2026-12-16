@@ -37,4 +37,4 @@ def save(request_id: str, status: int, duration_ms: int, fields: dict, warnings:
             s.add(row)
             s.commit()
     except Exception:
-        log.exception("журнал: не удалось записать запрос")
+        log.exception("journal: failed to write the request")

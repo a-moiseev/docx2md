@@ -23,7 +23,7 @@ def require_token(request: Request) -> str:
     """Checks Authorization: Bearer <token>, returns the client name."""
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     unauthorized = HTTPException(
-        401, "Нужен заголовок Authorization: Bearer <токен>", {"WWW-Authenticate": "Bearer"}
+        401, "Authorization: Bearer <token> header required", {"WWW-Authenticate": "Bearer"}
     )
     if scheme.lower() != "bearer" or not token.strip():
         raise unauthorized
@@ -31,8 +31,8 @@ def require_token(request: Request) -> str:
     try:
         name = check_db_token(token)
     except Exception:  # DB unavailable: deny access, but without a 500 and a traceback
-        log.exception("auth: БД недоступна")
-        raise HTTPException(503, "Авторизация временно недоступна")
+        log.exception("auth: database unavailable")
+        raise HTTPException(503, "Authorization is temporarily unavailable")
     if name is None:  # logged in the request summary record together with the IP
         raise unauthorized
     request.state.client_name = name

@@ -23,16 +23,16 @@ def check_zip(source: Path | bytes) -> None:
     f = io.BytesIO(source) if isinstance(source, bytes) else source
     infos = zipfile.ZipFile(f).infolist()  # a broken archive -> BadZipFile: not unsafe, a 422
     if len(infos) > settings.MAX_ZIP_ENTRIES:
-        raise UnsafeDocument(f"слишком много файлов в архиве: {len(infos)}")
+        raise UnsafeDocument(f"too many files in the archive: {len(infos)}")
     total = 0
     for i in infos:
         total += i.file_size
         if i.file_size > settings.MAX_ZIP_ENTRY_MB * MB:
-            raise UnsafeDocument(f"слишком большой элемент архива: {i.filename}")
+            raise UnsafeDocument(f"archive member too large: {i.filename}")
         if i.file_size > MB and i.file_size > settings.MAX_ZIP_RATIO * max(i.compress_size, 1):
-            raise UnsafeDocument(f"подозрительно сильное сжатие: {i.filename}")
+            raise UnsafeDocument(f"suspiciously high compression ratio: {i.filename}")
     if total > settings.MAX_UNZIPPED_MB * MB:
-        raise UnsafeDocument(f"после распаковки больше {settings.MAX_UNZIPPED_MB} МБ")
+        raise UnsafeDocument(f"more than {settings.MAX_UNZIPPED_MB} MB after unpacking")
 
 
 _semaphores: dict[str, WeakKeyDictionary] = {}

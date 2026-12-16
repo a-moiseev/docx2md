@@ -28,9 +28,9 @@ class FakeDescriber:
         await asyncio.sleep(0.01)
         self.active -= 1
         self.calls.append((media_type, Image.open(io.BytesIO(image)).size, context))
-        if any(f"до картинки:\n{f}" in context for f in self.fail_on):
-            raise DescribeError("fake: сломалось")
-        return Description(f"описание {len(self.calls)}", model, 100, 10)
+        if any(f"before the image:\n{f}" in context for f in self.fail_on):
+            raise DescribeError("fake: broken")
+        return Description(f"description {len(self.calls)}", model, 100, 10)
 
 
 def run(md, files, tmp_path, describer, concurrency=None):
@@ -61,10 +61,10 @@ def test_prepare_skip_dedupe(tmp_path, monkeypatch):
 
     assert by["big.png"].description and by["pic.bmp"].description
     assert by["copy.png"].duplicate_of == by["big.png"].ref.index
-    assert "маленькая" in by["icon.png"].skipped
-    assert "формат" in by["x.emf"].skipped
-    assert "не найден" in by["nofile.png"].skipped
-    assert "внешняя" in by["a.png"].skipped
+    assert "too small" in by["icon.png"].skipped
+    assert "format" in by["x.emf"].skipped
+    assert "not found" in by["nofile.png"].skipped
+    assert "external" in by["a.png"].skipped
 
     calls = sorted(fake.calls)
     assert calls[0][0] == "image/png" and calls[0][1] == (300, 200)  # BMP -> PNG
@@ -86,7 +86,7 @@ def test_concurrency_and_failure(tmp_path):
     assert fake.max_active <= 3 and len(fake.calls) == 10
     assert usage.described == 9 and usage.failed == 1
     failed = [r for r in results if r.skipped]
-    assert len(failed) == 1 and "сломалось" in failed[0].skipped
+    assert len(failed) == 1 and "broken" in failed[0].skipped
 
 
 def test_max_images(tmp_path, monkeypatch):
@@ -97,4 +97,4 @@ def test_max_images(tmp_path, monkeypatch):
     fake = FakeDescriber()
     results, usage = run(md, files, tmp_path, fake)
     assert len(fake.calls) == 3 and usage.described == 3
-    assert sum("больше 3 картинок" in (r.skipped or "") for r in results) == 2
+    assert sum("more than 3 images" in (r.skipped or "") for r in results) == 2

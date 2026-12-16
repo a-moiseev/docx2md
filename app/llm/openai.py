@@ -24,7 +24,7 @@ class OpenAIDescriber:
                 "role": "user",
                 "content": [
                     {"type": "input_image", "image_url": data_url, "detail": "auto"},
-                    {"type": "input_text", "text": f"Контекст из документа:\n\n{context}"},
+                    {"type": "input_text", "text": f"Context from the document:\n\n{context}"},
                 ],
             }
         ]
@@ -42,8 +42,8 @@ class OpenAIDescriber:
         if resp.status == "incomplete":
             reason = getattr(resp.incomplete_details, "reason", None)
             if reason == "content_filter" or not text:
-                raise DescribeError(f"openai: ответ не получен ({reason})")
-            text += "\n\n[описание обрезано по лимиту длины]"
+                raise DescribeError(f"openai: no response ({reason})")
+            text += "\n\n[description truncated at the length limit]"
         usage = resp.usage  # may be missing: then tokens are not counted
         return Description(
             text,

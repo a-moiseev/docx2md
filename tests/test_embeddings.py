@@ -69,13 +69,13 @@ def test_embedded_docx_and_xlsx(client):
     r = post(client, doc)
     assert r.status_code == 200, r.text
     md, warnings = r.json()["markdown"], r.json()["warnings"]
-    assert "Описано в файле[📎 вложение 1: spec.docx][📎 вложение 2: data.xlsx]" in md
-    assert "## 📎 Вложение 1: spec.docx" in md
+    assert "Описано в файле[📎 attachment 1: spec.docx][📎 attachment 2: data.xlsx]" in md
+    assert "## 📎 Attachment 1: spec.docx" in md
     assert "### Внутренний" in md  # the embedded document's heading is shifted by 2 levels
     assert "Текст вложения" in md
     assert "| osa | нет \\| на полке |" in md
-    assert "## 📎 Вложение 3: old.bin" in md
-    assert any("old.bin" in w and "не поддерживается" in w for w in warnings)
+    assert "## 📎 Attachment 3: old.bin" in md
+    assert any("old.bin" in w and "not supported" in w for w in warnings)
 
 
 def test_xlsx_to_markdown():

@@ -42,7 +42,7 @@ def seed() -> None:
                 name=DESCRIBE_IMAGE,
                 version=int(DESCRIBE_IMAGE_VERSION[1:]),
                 text=load_prompt(),
-                comment="исходная версия из файла",
+                comment="initial version from the file",
                 is_default=True,
                 created_by="system",
             )
@@ -65,7 +65,7 @@ def active_prompt(name: str = DESCRIBE_IMAGE) -> ActivePrompt:
         if p is not None:
             return ActivePrompt(p.label, p.text)
     except Exception:
-        log.exception("промпт: не удалось прочитать из БД, беру файловую версию")
+        log.exception("prompt: failed to read from the DB, using the file version")
     return ActivePrompt(f"{name}.{DESCRIBE_IMAGE_VERSION}", load_prompt(name))
 
 
@@ -76,13 +76,13 @@ def create_version(text: str, comment: str | None, by: str | None, name: str = D
 
     text = text.replace("\r\n", "\n").strip()
     if len(text) < 20:
-        raise ValueError("Текст промпта слишком короткий")
+        raise ValueError("Prompt text is too short")
     with db.session() as s:
         latest = s.scalars(
             select(Prompt).where(Prompt.name == name).order_by(Prompt.version.desc())
         ).first()
         if latest is not None and latest.text == text:
-            raise ValueError(f"Текст совпадает с {latest.label} — новая версия не нужна")
+            raise ValueError(f"Text is the same as {latest.label}: no new version needed")
         p = Prompt(
             name=name,
             version=(latest.version if latest else 0) + 1,
@@ -102,7 +102,7 @@ def make_default(prompt_id: int) -> None:
     with db.session() as s:
         p = s.get(Prompt, prompt_id)
         if p is None:
-            raise ValueError("Нет такой версии")
+            raise ValueError("No such version")
         s.execute(update(Prompt).where(Prompt.name == p.name).values(is_default=False))
         p.is_default = True
         s.commit()

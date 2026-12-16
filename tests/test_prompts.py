@@ -6,9 +6,9 @@ from app.prompts import DESCRIBE_IMAGE_VERSION, load_prompt
 def test_default_prompt():
     p = load_prompt()
     assert DESCRIBE_IMAGE_VERSION == "v1"
-    for section in ("**Тип:**", "**Текст:**", "**Пометки:**", "**Суть:**"):
+    for section in ("**Type:**", "**Text:**", "**Annotations:**", "**Summary:**"):
         assert section in p
-    assert "ЦЕЛИКОМ" in p
+    assert "IN FULL" in p
 
 
 def test_unknown_version():
@@ -53,12 +53,12 @@ def test_new_version_and_default():
 
 @pytest.mark.parametrize("text", ["коротко", ""])
 def test_too_short(text):
-    with pytest.raises(ValueError, match="короткий"):
+    with pytest.raises(ValueError, match="too short"):
         create_version(text, None, None)
 
 
 def test_same_text_rejected():
-    with pytest.raises(ValueError, match="совпадает"):
+    with pytest.raises(ValueError, match="the same as"):
         create_version(load_prompt() + "\r\n", None, None)
 
 
@@ -100,13 +100,13 @@ def test_admin_list_and_details():
     c = logged_in()
     assert "describe_image" in c.get("/admin/prompt/list").text
     details = c.get(f"/admin/prompt/details/{versions()[0].id}").text
-    assert "<pre" in details and "ЦЕЛИКОМ" in details
+    assert "<pre" in details and "IN FULL" in details
 
 
 def test_admin_new_version_prefilled_and_saved():
     c = logged_in()
     form = c.get("/admin/prompts/new").text
-    assert "describe_image.v1" in form and "ЦЕЛИКОМ" in form  # the main version's text, to edit
+    assert "describe_image.v1" in form and "IN FULL" in form  # the main version's text, to edit
     r = c.post(
         "/admin/prompts/new", data={"text": NEW_TEXT, "comment": "тест", "make_default": "1"}
     )

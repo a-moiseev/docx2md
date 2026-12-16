@@ -6,8 +6,9 @@ An HTTP service that turns a Word document (`.docx`) into Markdown for an LLM ag
 described by a vision model (Claude or GPT), so the agent can work with screenshots, diagrams and
 tables that exist only as pictures.
 
-It was built for Russian-language technical specifications: image descriptions, Markdown markers
-and API error messages are in Russian.
+It was built for Russian-language technical specifications, so captions such as «Рис. 1» are
+recognized along with English ones. Everything the service writes itself is in English: API
+errors, warnings, Markdown markers and image descriptions (text in images is quoted as is).
 
 - Text, tables, reviewer comments, tracked changes, highlight colors and embedded docx/xlsx
   files, via pandoc and a few docx/Lua passes around it.
@@ -30,7 +31,8 @@ Stack: Python 3.12, FastAPI, pandoc 3.14, SQLAlchemy + Alembic, sqladmin.
 3. Markers become `<mark data-color="…">` and references to embedded documents, which are
    converted recursively (docx) or as tables (xlsx) and appended as sections.
 4. Images in the final Markdown are prepared (format, size, duplicates by sha256), described by
-   the LLM in parallel, and inserted as quotes under the image or in a section at the end.
+   the LLM in parallel, and replaced with `[🖼 Figure N]` markers; each description is inserted
+   as a quote under the image, or in a section at the end for images inside tables.
 
 ## API
 
@@ -53,8 +55,8 @@ Response:
 ```json
 {
   "markdown": "# ...",
-  "warnings": ["рисунок 3 (media/image3.emf): формат не поддерживается (EMF/WMF или битый файл)"],
-  "images": [{"index": 1, "src": "media/image1.png", "description": "**Тип:** ..."}],
+  "warnings": ["figure 3 (media/image3.emf): format not supported (EMF/WMF or a corrupted file)"],
+  "images": [{"index": 1, "src": "media/image1.png", "description": "**Type:** ..."}],
   "usage": {"provider": "anthropic", "model": "claude-haiku-5-5", "input_tokens": 1234,
             "output_tokens": 567, "described": 1, "failed": 0},
   "prompt_version": "describe_image.v1"

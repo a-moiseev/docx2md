@@ -49,10 +49,10 @@ async def docx_to_markdown(
         except TimeoutError:
             proc.kill()
             await proc.wait()
-            raise PandocTimeout(f"pandoc не уложился в {timeout:.0f} с")
+            raise PandocTimeout(f"pandoc timed out after {timeout:.0f} s")
 
     stderr = err.decode(errors="replace").strip()
     if proc.returncode != 0:
-        raise PandocError(stderr or f"pandoc завершился с кодом {proc.returncode}")
+        raise PandocError(stderr or f"pandoc exited with code {proc.returncode}")
     warnings = [line for line in stderr.splitlines() if line.strip()]
     return out.decode(), warnings
