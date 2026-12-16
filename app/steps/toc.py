@@ -8,13 +8,16 @@
 import re
 import zipfile
 from pathlib import Path
+from typing import cast
 
 from lxml import etree
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 NS = {"w": W}
 DOCUMENT = "word/document.xml"
-TOC_STYLE = re.compile(r"toc \d|toc heading", re.I)  # встроенные имена, не зависят от языка
+TOC_STYLE = re.compile(
+    r"toc \d|toc heading", re.IGNORECASE
+)  # встроенные имена, не зависят от языка
 
 
 def _toc_style_ids(styles: bytes | None) -> set[str]:
@@ -24,23 +27,35 @@ def _toc_style_ids(styles: bytes | None) -> set[str]:
     ids = set()
     for style in root.iterfind("w:style", NS):
         name = style.find("w:name", NS)
-        if name is not None and TOC_STYLE.fullmatch(name.get(f"{{{W}}}val", "")):
-            ids.add(style.get(f"{{{W}}}styleId"))
+        sid = style.get(f"{{{W}}}styleId")
+        if sid and name is not None and TOC_STYLE.fullmatch(name.get(f"{{{W}}}val", "")):
+            ids.add(sid)
     return ids
+
+
+def _xpath(el: etree._Element, expr: str) -> list[etree._Element]:
+    """Выражения здесь выбирают только элементы."""
+    return cast(list[etree._Element], el.xpath(expr, namespaces=NS))
+
+
+def _drop(el: etree._Element) -> None:
+    parent = el.getparent()
+    if parent is not None:
+        parent.remove(el)
 
 
 def _strip(xml: bytes, style_ids: set[str]) -> tuple[bytes, int]:
     root = etree.fromstring(xml)
     removed = 0
-    for sdt in root.xpath(
-        ".//w:sdt[w:sdtPr/w:docPartObj/w:docPartGallery[@w:val='Table of Contents']]",
-        namespaces=NS,
+    for sdt in _xpath(
+        root, ".//w:sdt[w:sdtPr/w:docPartObj/w:docPartGallery[@w:val='Table of Contents']]"
     ):
-        removed += len(sdt.xpath(".//w:p", namespaces=NS))
-        sdt.getparent().remove(sdt)
-    for p in root.xpath(".//w:p[w:pPr/w:pStyle]", namespaces=NS):
-        if p.find("w:pPr/w:pStyle", NS).get(f"{{{W}}}val") in style_ids:
-            p.getparent().remove(p)
+        removed += len(_xpath(sdt, ".//w:p"))
+        _drop(sdt)
+    for p in _xpath(root, ".//w:p[w:pPr/w:pStyle]"):
+        style = p.find("w:pPr/w:pStyle", NS)
+        if style is not None and style.get(f"{{{W}}}val") in style_ids:
+            _drop(p)
             removed += 1
     if not removed:
         return xml, 0

@@ -2,7 +2,7 @@
 
 import asyncio
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqladmin import BaseView, ModelView, action, expose
 from sqlalchemy import select, update
@@ -75,7 +75,7 @@ class ApiTokenAdmin(ModelView, model=ApiToken):
                 s.execute(
                     update(ApiToken)
                     .where(ApiToken.id.in_(pks), ApiToken.revoked_at.is_(None))
-                    .values(revoked_at=datetime.now(timezone.utc))
+                    .values(revoked_at=datetime.now(UTC))
                 )
                 s.commit()
 
@@ -118,11 +118,11 @@ class NewTokenView(BaseView):
         ctx = {"token": None, "error": None, "name": "", "comment": ""}
         if request.method == "POST":
             form = await request.form()
-            ctx["name"] = str(form.get("name", "")).strip()
-            ctx["comment"] = str(form.get("comment", "")).strip()
+            name = ctx["name"] = str(form.get("name", "")).strip()
+            comment = ctx["comment"] = str(form.get("comment", "")).strip()
             try:
                 ctx["token"] = await asyncio.to_thread(
-                    issue, ctx["name"], ctx["comment"], request.session.get("admin")
+                    issue, name, comment, request.session.get("admin")
                 )
             except ValueError as e:
                 ctx["error"] = str(e)

@@ -32,7 +32,13 @@ def resp(text="**Тип:** схема", stop="end_turn"):
 
 
 def run(describer, **kw):
-    args = dict(image=b"\x89PNG", media_type="image/png", prompt="P", context="C", model="m")
+    args = {
+        "image": b"\x89PNG",
+        "media_type": "image/png",
+        "prompt": "P",
+        "context": "C",
+        "model": "m",
+    }
     args.update(kw)
     return asyncio.run(describer.describe(**args))
 

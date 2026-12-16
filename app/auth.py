@@ -3,10 +3,9 @@
 import hashlib
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, Request
-
 from sqlalchemy import select, update
 
 from app import db
@@ -50,14 +49,14 @@ def check_db_token(token: str) -> str | None:
     """Имя клиента по токену из БД. Ищем по sha256 — сравнивать посимвольно нечего."""
     if not token.startswith(TOKEN_PREFIX):
         return None
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with db.session() as s:
         row = s.scalars(select(ApiToken).where(ApiToken.token_hash == token_hash(token))).first()
         if row is None or row.revoked_at is not None:
             return None
         last = row.last_used_at
         if last is not None and last.tzinfo is None:  # sqlite отдаёт без пояса
-            last = last.replace(tzinfo=timezone.utc)
+            last = last.replace(tzinfo=UTC)
         if last is None or now - last > LAST_USED_EVERY:
             s.execute(update(ApiToken).where(ApiToken.id == row.id).values(last_used_at=now))
             s.commit()

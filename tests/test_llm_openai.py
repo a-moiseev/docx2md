@@ -57,8 +57,19 @@ def test_request_and_result():
     assert kw["instructions"] == "P" and kw["model"] == "gpt-6-luna"
     img, txt = kw["input"][0]["content"]
     b64 = base64.standard_b64encode(b"\xff\xd8").decode()
-    assert img == {"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}"}
+    assert img == {
+        "type": "input_image",
+        "image_url": f"data:image/jpeg;base64,{b64}",
+        "detail": "auto",
+    }
     assert txt["type"] == "input_text" and txt["text"].endswith("C")
+
+
+def test_no_usage():
+    r = resp()
+    r.usage = None
+    out = run(describer(FakeResponses(r)))
+    assert (out.text, out.input_tokens, out.output_tokens) == ("**Тип:** схема", 0, 0)
 
 
 def test_truncated_marked():

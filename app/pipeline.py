@@ -59,7 +59,7 @@ async def convert_docx(
                 content, w = xlsx_to_markdown(e.data)
             else:
                 w = [f"формат {ext or e.name} не поддерживается"]
-        except Exception as exc:  # вложение не должно ронять весь документ
+        except Exception as exc:  # noqa: BLE001 — вложение не должно ронять весь документ
             w = [f"не удалось сконвертировать: {exc}"]
         warnings += [f"вложение {e.index} ({e.name}): {x}" for x in w]
         parts.append((e, content))

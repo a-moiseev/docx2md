@@ -10,7 +10,8 @@ import contextvars
 import json
 import logging
 import logging.config
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 from app import settings
 
@@ -40,8 +41,8 @@ def _merge(dst: dict, src: dict) -> None:
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        doc = {
-            "@timestamp": datetime.fromtimestamp(record.created, timezone.utc).isoformat(
+        doc: dict[str, Any] = {
+            "@timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(
                 timespec="milliseconds"
             ),
             "log": {"level": record.levelname.lower(), "logger": record.name},
@@ -71,7 +72,7 @@ class TextFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         line = f"{self.formatTime(record, '%H:%M:%S')} {record.levelname:<7} {record.getMessage()}"
-        extra = {}
+        extra: dict[str, Any] = {}
         _merge(extra, getattr(record, "ecs", None) or {})
         _merge(extra, getattr(record, "fields", None) or {})
         if extra:

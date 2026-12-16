@@ -5,8 +5,8 @@ Revises: e1d97fc9ba7f
 Create Date: 2026-11-19 13:27:37.202039
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "fcb91498e595"
 down_revision = "e1d97fc9ba7f"

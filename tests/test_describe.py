@@ -4,7 +4,7 @@ import io
 from PIL import Image
 
 from app import settings
-from app.llm.base import Description, DescribeError
+from app.llm.base import DescribeError, Description
 from app.steps.describe import describe_images
 from app.steps.images import find_images
 

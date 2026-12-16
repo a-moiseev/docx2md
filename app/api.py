@@ -5,13 +5,15 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 
 from app import journal, settings
-from app.admin import PREFIX as ADMIN, setup_admin
+from app.admin import PREFIX as ADMIN
+from app.admin import setup_admin
 from app.auth import require_token
 from app.limits import UnsafeDocument
 from app.llm import ProviderNotConfigured, get_describer
@@ -25,7 +27,9 @@ from app.steps.pandoc import PandocError, PandocTimeout
 setup_logging()
 log = logging.getLogger("docx2md")
 
-docs = {} if settings.ENABLE_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+docs: dict[str, Any] = (
+    {} if settings.ENABLE_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+)
 app = FastAPI(title="docx2md", version="0.1.0", **docs)
 setup_admin(app)  # /admin — свой вход по логину и паролю, Bearer-токен не нужен
 

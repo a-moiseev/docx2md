@@ -81,11 +81,11 @@ class NewPromptView(BaseView):
         ctx = {"current": current, "text": current.text, "comment": "", "error": None}
         if request.method == "POST":
             form = await request.form()
-            ctx["text"] = str(form.get("text", ""))
-            ctx["comment"] = str(form.get("comment", "")).strip()
+            text = ctx["text"] = str(form.get("text", ""))
+            comment = ctx["comment"] = str(form.get("comment", "")).strip()
             try:
                 p = await asyncio.to_thread(
-                    create_version, ctx["text"], ctx["comment"], request.session.get("admin")
+                    create_version, text, comment, request.session.get("admin")
                 )
                 if form.get("make_default"):
                     await asyncio.to_thread(make_default, p.id)

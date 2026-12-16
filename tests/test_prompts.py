@@ -18,14 +18,13 @@ def test_unknown_version():
 
 # --- версии в БД ---
 
-import re  # noqa: E402
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select
 
-from app import db  # noqa: E402
-from app.models import Prompt  # noqa: E402
-from app.prompts import active_prompt, create_version, make_default, seed  # noqa: E402
-from tests.test_admin import admin_file, logged_in  # noqa: E402, F401
+from app import db
+from app.models import Prompt
+from app.prompts import active_prompt, create_version, make_default, seed
+from tests.test_admin import admin_file, logged_in  # noqa: F401
 
 NEW_TEXT = "Опиши картинку очень подробно, особенно таблицы."
 

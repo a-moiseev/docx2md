@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -8,7 +8,7 @@ from app.admin.usage import usage_report
 from app.models import Conversion
 from tests.test_admin import admin_file, logged_in  # noqa: F401 — фикстура входа
 
-NOW = datetime(2026, 11, 19, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 19, 12, tzinfo=UTC)
 
 
 def add(days_ago=0, client="n8n", model="claude-haiku-5-5", status=200, inp=1000, out=100, img=2):

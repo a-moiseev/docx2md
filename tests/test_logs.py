@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.api import app
 from app.logs import JsonFormatter, TextFormatter, request_id
-from tests.conftest import TOKEN, requires_pandoc
+from tests.conftest import requires_pandoc
 from tests.test_convert import post
 
 

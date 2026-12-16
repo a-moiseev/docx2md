@@ -3,10 +3,10 @@
 import asyncio
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqladmin import BaseView, expose
-from sqlalchemy import Integer, case, cast, func, select
+from sqlalchemy import Integer, cast, func, select
 from starlette.requests import Request
 
 from app import db, settings
@@ -74,7 +74,7 @@ def _cost(model: str | None, inp: int, out: int, table) -> float | None:
 
 
 def usage_report(days: int, now: datetime | None = None) -> Report:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     since = now - timedelta(days=days)
     c = Conversion
     where = c.created_at >= since

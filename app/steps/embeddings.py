@@ -28,7 +28,7 @@ class Embedded:
 
 def _rels(zin: zipfile.ZipFile) -> dict[str, str]:
     root = etree.fromstring(zin.read("word/_rels/document.xml.rels"))
-    return {r.get("Id"): r.get("Target") for r in root.iter(f"{{{PKG_RELS}}}Relationship")}
+    return {r.get("Id", ""): r.get("Target", "") for r in root.iter(f"{{{PKG_RELS}}}Relationship")}
 
 
 def _embedded_target(obj, rels: dict[str, str]) -> str | None:

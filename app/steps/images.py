@@ -15,10 +15,10 @@ ALT_RE = re.compile(r'\balt="([^"]*)"')
 # префикс строки: цитаты и отступы списков
 PREFIX_RE = re.compile(r"^(?:[ \t]*>)*[ \t]*")
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+)")
-CAPTION_RE = re.compile(r"^(рис\.|рисунок|иллюстрация|figure|fig\.)\s*\d*", re.I)
+CAPTION_RE = re.compile(r"^(рис\.|рисунок|иллюстрация|figure|fig\.)\s*\d*", re.IGNORECASE)
 # автоматические alt от Word — шум, не подпись
 AUTO_ALT_RE = re.compile(
-    r"^(изображение выглядит как|рисунок, содержащий|a picture containing|picture)", re.I
+    r"^(изображение выглядит как|рисунок, содержащий|a picture containing|picture)", re.IGNORECASE
 )
 TAG_RE = re.compile(r"<[^>]+>")
 

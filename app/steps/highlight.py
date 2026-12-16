@@ -77,8 +77,10 @@ def _mark_part(xml: bytes) -> tuple[bytes, int]:
     # группируем подряд идущие runs одного родителя (абзац, ссылка, правка) с одним цветом.
     # Группа начинается и кончается на run с видимым текстом: иначе в <mark> попадают
     # пустые runs, переносы строк и картинки.
-    for parent in {r.getparent() for r in root.iter(_q("r"))}:
-        groups, color, first, last = [], None, None, None
+    parents = {p for r in root.iter(_q("r")) if (p := r.getparent()) is not None}
+    for parent in parents:
+        groups = []
+        cur: tuple[str, etree._Element, etree._Element] | None = None  # цвет, первый, последний
         for child in list(parent):
             if child.tag in TRANSPARENT:
                 continue
@@ -90,14 +92,14 @@ def _mark_part(xml: bytes) -> tuple[bytes, int]:
                 c, text = _run_color(child), _has_text(child)
             if not text:
                 continue  # run без текста не начинает, не кончает и не разрывает группу
-            if c and c == color:
-                last = child
+            if c and cur and c == cur[0]:
+                cur = (c, cur[1], child)
                 continue
-            if color:
-                groups.append((color, first, last))
-            color, first, last = (c, child, child) if c else (None, None, None)
-        if color:
-            groups.append((color, first, last))
+            if cur:
+                groups.append(cur)
+            cur = (c, child, child) if c else None
+        if cur:
+            groups.append(cur)
         for c, first, last in groups:
             first.addprevious(_marker_run(OPEN.format(c)))
             last.addnext(_marker_run(CLOSE))

@@ -5,7 +5,8 @@ import hashlib
 import io
 import re
 import warnings
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
@@ -60,7 +61,7 @@ def resolve(src: str, workdir: Path) -> Path:
 def prepare(raw: bytes) -> Prepared:
     sha = hashlib.sha256(raw).hexdigest()
     try:
-        img = Image.open(io.BytesIO(raw))  # читает только заголовок
+        img: Image.Image = Image.open(io.BytesIO(raw))  # читает только заголовок
         w, h = img.size
         if w * h > settings.IMAGE_MAX_PIXELS:
             raise Skip(f"слишком большая по пикселям ({w}×{h}), не открываем")
@@ -70,7 +71,7 @@ def prepare(raw: bytes) -> Prepared:
     except (UnidentifiedImageError, OSError):
         raise Skip("формат не поддерживается (EMF/WMF или битый файл)")
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise Skip(f"слишком большая по пикселям, не открываем")
+        raise Skip("слишком большая по пикселям, не открываем")
 
     if max(w, h) < settings.IMAGE_MIN_SIDE:
         raise Skip(f"слишком маленькая ({w}×{h}), похоже на иконку")
@@ -155,10 +156,15 @@ def _marker(res: ImageResult, first: bool) -> str:
     return f"[🖼 Рисунок {n}]" if first else f"[🖼 Рисунок {n} — описание выше]"
 
 
+def _const(text: str) -> Callable[[re.Match[str]], str]:
+    """Замена для re.sub как есть, без разбора \\1 и \\g<...>."""
+    return lambda _: text
+
+
 def _block(res: ImageResult, prefix: str) -> list[str]:
     q = prefix + "> "
     lines = [f"{q}**🖼 Рисунок {res.ref.index}**", q.rstrip()]
-    lines += [(q + line).rstrip() for line in res.description.strip().split("\n")]
+    lines += [(q + line).rstrip() for line in (res.description or "").strip().split("\n")]
     return lines
 
 
@@ -176,12 +182,13 @@ def render_descriptions(markdown: str, results: list[ImageResult]) -> str:
         )
         for k, i in enumerate(res.ref.lines):
             first = k == 0
-            lines[i] = tag_re.sub(lambda _: _marker(res, first), lines[i])
+            lines[i] = tag_re.sub(_const(_marker(res, first)), lines[i])
             if not (first and res.description):
                 continue
-            prefix = PREFIX_RE.match(lines[i]).group(0)
+            m = PREFIX_RE.match(lines[i])  # совпадает всегда, хотя бы пустой строкой
+            prefix = m.group(0) if m else ""
             body = lines[i][len(prefix) :]
-            if body.startswith("|") or body.startswith("<"):  # таблица или HTML-блок
+            if body.startswith(("|", "<")):  # таблица или HTML-блок
                 appendix += ["", *_block(res, "")]
                 continue
             if m := LIST_RE.match(body):  # продолжение пункта списка — с отступом

@@ -45,7 +45,7 @@ async def docx_to_markdown(
         )
         try:
             out, err = await asyncio.wait_for(proc.communicate(), timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             proc.kill()
             await proc.wait()
             raise PandocTimeout(f"pandoc не уложился в {timeout:.0f} с")

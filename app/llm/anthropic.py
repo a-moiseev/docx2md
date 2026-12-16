@@ -1,10 +1,14 @@
 import base64
+from typing import Literal, cast
 
 import anthropic
+from anthropic.types import MessageParam
 
-from app.llm.base import Description, DescribeError
+from app.llm.base import DescribeError, Description
 
 MAX_TOKENS = 8000  # таблица на 30 строк в описании — несколько тысяч токенов
+# prepare() отдаёт только эти форматы
+MediaType = Literal["image/jpeg", "image/png", "image/gif", "image/webp"]
 
 
 class AnthropicDescriber:
@@ -17,6 +21,22 @@ class AnthropicDescriber:
     async def describe(
         self, image: bytes, media_type: str, prompt: str, context: str, model: str
     ) -> Description:
+        messages: list[MessageParam] = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": cast(MediaType, media_type),
+                            "data": base64.standard_b64encode(image).decode(),
+                        },
+                    },
+                    {"type": "text", "text": f"Контекст из документа:\n\n{context}"},
+                ],
+            }
+        ]
         try:
             resp = await self.client.messages.create(
                 model=model,
@@ -24,22 +44,7 @@ class AnthropicDescriber:
                 # распознавание и описание — не задача на рассуждение
                 output_config={"effort": "low"},
                 system=prompt,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": media_type,
-                                    "data": base64.standard_b64encode(image).decode(),
-                                },
-                            },
-                            {"type": "text", "text": f"Контекст из документа:\n\n{context}"},
-                        ],
-                    }
-                ],
+                messages=messages,
             )
         except anthropic.APIError as e:  # сеть, 4xx/5xx после встроенных ретраев SDK
             raise DescribeError(f"anthropic: {e}") from e

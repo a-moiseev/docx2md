@@ -1,3 +1,5 @@
+from datetime import UTC
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -51,7 +53,7 @@ def test_health_and_unknown_paths():
 
 
 def test_revoked_token():
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from sqlalchemy import update
 
@@ -59,7 +61,7 @@ def test_revoked_token():
     from app.models import ApiToken
 
     with db.session() as s:
-        s.execute(update(ApiToken).values(revoked_at=datetime.now(timezone.utc)))
+        s.execute(update(ApiToken).values(revoked_at=datetime.now(UTC)))
         s.commit()
     assert call(TOKEN).status_code == 401
 

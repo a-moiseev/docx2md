@@ -1,4 +1,5 @@
 import re
+from datetime import UTC
 
 import pytest
 from fastapi.testclient import TestClient
@@ -40,10 +41,10 @@ def test_client_name_in_journal_and_log(client):
 
 def test_revoked_token_rejected():
     token = issue("analyst", None, None)
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     with db.session() as s:
-        s.get(ApiToken, row("analyst").id).revoked_at = datetime.now(timezone.utc)
+        s.get(ApiToken, row("analyst").id).revoked_at = datetime.now(UTC)
         s.commit()
     assert call(token).status_code == 401
 

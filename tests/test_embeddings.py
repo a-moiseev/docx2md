@@ -27,6 +27,7 @@ def docx_from_md(md: str) -> bytes:
 def xlsx_bytes() -> bytes:
     wb = Workbook()
     ws = wb.active
+    assert ws is not None
     ws.title = "Сигналы"
     ws.append(["код", "описание"])
     ws.append(["osa", "нет | на полке"])
