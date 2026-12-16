@@ -3,6 +3,8 @@
 import asyncio
 import io
 import zipfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from weakref import WeakKeyDictionary
 
@@ -43,3 +45,25 @@ def shared_semaphore(name: str, size: int) -> asyncio.Semaphore:
     if loop not in per_loop:
         per_loop[loop] = asyncio.Semaphore(size)
     return per_loop[loop]
+
+
+class Busy(Exception):
+    """All conversion slots are taken and the queue is full."""
+
+
+_in_flight: WeakKeyDictionary = WeakKeyDictionary()  # loop -> running + waiting
+
+
+@asynccontextmanager
+async def convert_slot() -> AsyncIterator[None]:
+    """At most CONVERT_CONCURRENCY conversions at once and CONVERT_QUEUE waiting.
+    Taken before the request body is read: a waiting request uses neither memory nor disk."""
+    loop = asyncio.get_running_loop()
+    if _in_flight.get(loop, 0) >= settings.CONVERT_CONCURRENCY + settings.CONVERT_QUEUE:
+        raise Busy
+    _in_flight[loop] = _in_flight.get(loop, 0) + 1
+    try:
+        async with shared_semaphore("convert", settings.CONVERT_CONCURRENCY):
+            yield
+    finally:
+        _in_flight[loop] -= 1

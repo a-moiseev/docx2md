@@ -15,7 +15,7 @@ from app import journal, settings
 from app.admin import PREFIX as ADMIN
 from app.admin import setup_admin
 from app.auth import require_token
-from app.limits import UnsafeDocument
+from app.limits import Busy, UnsafeDocument, convert_slot
 from app.llm import ProviderNotConfigured, get_describer
 from app.llm.base import UnknownProvider
 from app.logs import request_id, setup_logging
@@ -57,12 +57,21 @@ async def access(request: Request, call_next):
                 # DB access in a thread so the event loop is not blocked
                 request.state.fields["client"] = await asyncio.to_thread(require_token, request)
             except HTTPException as e:
-                request.state.fields["error"] = e.detail
-                response = JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
+                response = _error(request, e)
                 status = response.status_code
                 response.headers["X-Request-ID"] = rid
                 return response
-        response = await call_next(request)
+        if path not in JOURNAL:
+            response = await call_next(request)
+        elif error := _check_length(request):
+            response = _error(request, error)
+        else:
+            try:
+                async with convert_slot():
+                    response = await call_next(request)
+            except Busy:
+                busy = HTTPException(503, "Сервис занят, повторите позже", {"Retry-After": "10"})
+                response = _error(request, busy)
         status = response.status_code
         response.headers["X-Request-ID"] = rid
         return response
@@ -77,6 +86,25 @@ async def access(request: Request, call_next):
                 journal.save, rid, status, round(seconds * 1000), fields, request.state.warnings
             )
         request_id.reset(token)
+
+
+def _error(request: Request, e: HTTPException) -> JSONResponse:
+    request.state.fields["error"] = e.detail
+    return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
+
+
+def _check_length(request: Request) -> HTTPException | None:
+    """Size from Content-Length, before reading the body: a large request never reaches memory
+    or disk. Without Content-Length (chunked) the size is unknown, so such requests are refused."""
+    if request.method != "POST":
+        return None
+    length = request.headers.get("content-length", "")
+    if not length.isdigit():
+        return HTTPException(411, "Нужен заголовок Content-Length")
+    limit = (settings.MAX_UPLOAD_MB + 1) * 1024 * 1024  # +1 MB for multipart and form fields
+    if int(length) > limit:
+        return HTTPException(413, f"Файл больше {settings.MAX_UPLOAD_MB} МБ")
+    return None
 
 
 def _is_admin(path: str) -> bool:
@@ -112,6 +140,24 @@ async def remember_error(request: Request, exc: HTTPException):
     return await http_exception_handler(request, exc)
 
 
+async def _save_upload(file: UploadFile, dest: Path, fields: dict) -> None:
+    """Copies the upload to disk in chunks, never holding the whole file in memory."""
+    limit = settings.MAX_UPLOAD_MB * 1024 * 1024
+    chunk_size = settings.UPLOAD_CHUNK_KB * 1024
+    size = 0
+    with dest.open("wb") as out:
+        while chunk := await file.read(chunk_size):
+            if size == 0 and not chunk.startswith(ZIP_MAGIC):
+                raise HTTPException(415, "Файл не похож на .docx")
+            size += len(chunk)
+            fields["size_kb"] = size // 1024
+            if size > limit:
+                raise HTTPException(413, f"Файл больше {settings.MAX_UPLOAD_MB} МБ")
+            out.write(chunk)
+    if size == 0:
+        raise HTTPException(415, "Файл не похож на .docx")
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -138,18 +184,10 @@ async def convert(
     if not (file.filename or "").lower().endswith(".docx"):
         raise HTTPException(415, "Нужен файл .docx")
 
-    limit = settings.MAX_UPLOAD_MB * 1024 * 1024
-    data = await file.read(limit + 1)
-    fields["size_kb"] = len(data) // 1024
-    if len(data) > limit:
-        raise HTTPException(413, f"Файл больше {settings.MAX_UPLOAD_MB} МБ")
-    if not data.startswith(ZIP_MAGIC):
-        raise HTTPException(415, "Файл не похож на .docx")
-
     with tempfile.TemporaryDirectory(prefix="docx2md-") as tmp:
         workdir = Path(tmp)
         raw = workdir / "raw.docx"
-        raw.write_bytes(data)
+        await _save_upload(file, raw, fields)
         t = time.perf_counter()
         try:
             markdown, warnings = await convert_docx(raw, workdir)

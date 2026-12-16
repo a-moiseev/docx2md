@@ -27,6 +27,9 @@ MAX_EMBEDS = _int("MAX_EMBEDS", 20)  # embedded documents per document
 IMAGE_MAX_PIXELS = _int("IMAGE_MAX_PIXELS", 40_000_000)  # larger ones are not opened (Pillow bomb)
 PANDOC_MAX_MEM = os.environ.get("PANDOC_MAX_MEM", "512m")  # pandoc process memory limit
 PANDOC_CONCURRENCY = _int("PANDOC_CONCURRENCY", 2)  # concurrent pandoc runs per process
+CONVERT_CONCURRENCY = _int("CONVERT_CONCURRENCY", 4)  # concurrent conversions per process
+CONVERT_QUEUE = _int("CONVERT_QUEUE", 16)  # requests waiting for a slot; beyond that, 503
+UPLOAD_CHUNK_KB = _int("UPLOAD_CHUNK_KB", 1024)  # uploads are copied to disk in chunks
 LLM_GLOBAL_CONCURRENCY = _int("LLM_GLOBAL_CONCURRENCY", 12)  # concurrent LLM requests per process
 
 # access
