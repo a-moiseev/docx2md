@@ -16,6 +16,7 @@ PANDOC_ARGS = [
     "--track-changes=all",  # tracked changes and reviewer comments
     "--wrap=none",  # no line wrapping, the agent does not need it
     f"--lua-filter={FILTERS / 'comments.lua'}",
+    f"--lua-filter={FILTERS / 'cleanup.lua'}",  # no widths, alignment or image sizes
 ]
 
 

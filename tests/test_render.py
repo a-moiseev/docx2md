@@ -87,7 +87,7 @@ def test_api_describes_images(client, tmp_path):
 def test_api_without_describe(client, tmp_path):
     r = post(client, png_docx(tmp_path), describe_images="false")
     body = r.json()
-    assert "<img" in body["markdown"] and body["images"] == [] and body["usage"] is None
+    assert "![](./media/" in body["markdown"] and body["images"] == [] and body["usage"] is None
 
 
 def test_api_provider_errors(client, monkeypatch):
