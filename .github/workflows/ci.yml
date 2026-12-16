@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # no major-version tags
       - run: uv sync --frozen
       - name: ruff format
         run: uv run --frozen ruff format --check .
