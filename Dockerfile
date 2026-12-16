@@ -3,8 +3,10 @@ FROM python:3.12-slim
 ARG PANDOC_VERSION=3.14
 ARG TARGETARCH
 
-# pandoc from a GitHub release: the Debian package is too old
+# Debian security fixes newer than the base image; pandoc from a GitHub release:
+# the Debian package is too old
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && curl -fsSL -o /tmp/pandoc.deb \
        "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-${TARGETARCH}.deb" \
@@ -16,13 +18,14 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /usr/local/bin/uv
 
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 \
-    UV_PROJECT_ENVIRONMENT=/python/venv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1
 
-# virtualenv; dependencies in a separate layer so code changes do not rebuild them
+# virtualenv; dependencies in a separate layer so code changes do not rebuild them.
+# UV_PROJECT_ENVIRONMENT is set for the build only: `uv run pytest` in CI (as user app)
+# installs dev dependencies into a writable venv, not into the read-only /python/venv
 COPY pyproject.toml uv.lock ./
 RUN uv venv /python/venv \
-    && uv sync --frozen --no-dev --no-install-project
+    && UV_PROJECT_ENVIRONMENT=/python/venv uv sync --frozen --no-dev --no-install-project
 
 COPY app ./app
 COPY entrypoint.sh /entrypoint.sh

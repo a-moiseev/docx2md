@@ -1,0 +1,7 @@
+# betterleaks config: the default rules, minus dummy passwords in tests
+filter = '''
+finding.rule_id == "generic-password" && attributes["path"] startsWith "tests/"
+'''
+
+[extend]
+useDefault = true

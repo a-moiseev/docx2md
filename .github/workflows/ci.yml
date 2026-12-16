@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --frozen
+      - name: ruff format
+        run: uv run --frozen ruff format --check .
+      - name: ruff check
+        run: uv run --frozen ruff check --output-format github .
+      - name: mypy
+        run: uv run --frozen mypy .
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # scan the whole git history
+      - name: betterleaks
+        run: >
+          docker run --rm -v "$PWD":/repo:ro -w /repo ghcr.io/betterleaks/betterleaks:v2.0.2
+          git --no-banner --redact -c .betterleaks.toml .
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: docx2md:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: pytest in the image (code from the repo, pandoc from the image)
+        run: >
+          docker run --rm -v "$PWD":/src:ro -w /src --entrypoint uv
+          -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e PYTHONDONTWRITEBYTECODE=1
+          docx2md:ci run --frozen pytest -q -p no:cacheprovider
+      - name: image vulnerabilities, HIGH/CRITICAL with a fix (trivy)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          docker.io/aquasec/trivy:0.77.0 image --disable-telemetry --no-progress
+          --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 docx2md:ci

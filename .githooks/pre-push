@@ -1,0 +1,3 @@
+#!/bin/bash
+# Runs the CI checks before a push. Skip in an emergency: git push --no-verify
+exec "$(git rev-parse --show-toplevel)/scripts/check.sh"
